@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
   <title>Trường THCS Xuân Đỉnh</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
@@ -11,7 +11,8 @@
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
-    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; overflow-x: hidden; }
+    .touch-scroll { -webkit-overflow-scrolling: touch; }
     @media print {
       @page { size: A4 portrait; margin: 14mm; }
       .no-print { display: none !important; }
@@ -244,7 +245,7 @@ function StudentPortal({ token, user, onLogout, notify }) {
         </div>
       </header>
 
-      <main className="max-w-5xl mx-auto px-4 pt-6 space-y-5">
+      <main className="max-w-5xl mx-auto px-2.5 sm:px-4 pt-4 sm:pt-6 space-y-4 sm:space-y-5">
         <div className="p-3 rounded-2xl bg-sky-50 border border-sky-200 text-xs text-sky-900 flex flex-wrap items-center justify-between gap-2 no-print">
           <span>🔒 <b>Chế độ riêng tư:</b> Tài khoản <b>{data.user.sbd || data.user.ma_hs}</b> chỉ xem được điểm & xếp hạng của riêng <b>{data.user.ho_ten}</b>.</span>
           <span className="text-sky-700">Ngày sinh: <b>{data.user.ngay_sinh || "—"}</b> • Giới tính: <b>{data.user.gioi_tinh || "—"}</b></span>
@@ -277,7 +278,7 @@ function StudentPortal({ token, user, onLogout, notify }) {
             <p className="text-sm text-slate-600 max-w-md mx-auto">Nhà trường sẽ mở hiển thị ngay khi hoàn tất duyệt điểm. Phụ huynh và học sinh vui lòng quay lại sau.</p>
           </div>
         ) : (
-          <div className="print-card bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
+          <div className="print-card bg-white rounded-2xl sm:rounded-3xl border border-slate-200 p-3.5 sm:p-8 shadow-sm space-y-5 sm:space-y-6">
             <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
               <div>
                 <p className="text-xs font-bold uppercase text-sky-700">{data.config.school_name} • Năm học {activeExam.nam_hoc}</p>
@@ -407,8 +408,8 @@ function StudentProgressChart({ exams, scores, rankings }) {
         {deltaBadge && <span className={`text-xs font-bold px-3 py-1 rounded-full border ${deltaBadge.cls}`}>{deltaBadge.text}</span>}
       </div>
 
-      <div className="bg-slate-50/70 rounded-2xl border border-slate-200 p-3 overflow-x-auto">
-        <svg viewBox={`0 0 ${W} ${H}`} className="w-full min-w-[440px] h-auto">
+      <div className="bg-slate-50/70 rounded-2xl border border-slate-200 p-2 sm:p-3 overflow-x-auto touch-scroll">
+        <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto block">
           {[0, 2, 4, 6, 8, 10].map((tick) => {
             const y = yPos(tick);
             return (
@@ -917,7 +918,7 @@ function AdminPortal({ token, user, onLogout, notify }) {
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 pt-6 space-y-5">
+      <main className="max-w-7xl mx-auto px-2 sm:px-4 pt-4 sm:pt-6 space-y-4 sm:space-y-5">
         <div className="flex flex-wrap gap-2 no-print">
           {[
             ["exams", `🔐 Đóng/Mở & Xóa Điểm Kỳ Thi (${data.exams.length})`],
@@ -1294,6 +1295,7 @@ function GradeStatsView({ data, filterExam, setFilterExam, notify }) {
 
   const [grade, setGrade] = useState(defaultGrade);
   const [selectedSubject, setSelectedSubject] = useState("Văn");
+  const [fitMobile, setFitMobile] = useState(false);
 
   const subjects = getExamSubjects(activeExamObj);
   useEffect(() => {
@@ -1456,44 +1458,50 @@ function GradeStatsView({ data, filterExam, setFilterExam, notify }) {
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
+          <button
+            onClick={() => setFitMobile(!fitMobile)}
+            className={`px-3 py-2 text-xs font-bold rounded-xl border transition ${fitMobile ? "bg-indigo-600 text-white border-indigo-600" : "bg-indigo-50 text-indigo-800 border-indigo-200 hover:bg-indigo-100"}`}
+          >
+            {fitMobile ? "🔍 Chế độ phóng to cuộn ngang" : "📱 Co giãn vừa màn hình"}
+          </button>
           <button onClick={exportStatsExcel} className="px-3.5 py-2 text-xs font-bold rounded-xl bg-emerald-600 text-white hover:bg-emerald-700">
-            📊 Xuất Excel Thống kê Khối {grade}
+            📊 Xuất Excel Khối {grade}
           </button>
           <button onClick={() => window.print()} className="px-3.5 py-2 text-xs font-bold rounded-xl bg-slate-900 text-white hover:bg-slate-700">
-            🖨️ In / Lưu PDF
+            🖨️ In / PDF
           </button>
         </div>
       </div>
 
       {/* BẢNG 1: TỔNG HỢP 4 MÔN (CAO NHẤT, THẤP NHẤT, TB, XẾP THỨ) */}
-      <div className="print-card bg-white rounded-2xl border border-slate-200 p-5 space-y-4 shadow-sm">
+      <div className="print-card bg-white rounded-2xl border border-slate-200 p-2.5 sm:p-5 space-y-3 sm:space-y-4 shadow-sm">
         <div className="text-center space-y-0.5">
-          <h2 className="font-extrabold text-sm sm:text-base uppercase text-slate-900">
+          <h2 className="font-extrabold text-xs sm:text-base uppercase text-slate-900">
             BẢNG TỔNG HỢP KẾT QUẢ {activeExamObj.ten_ky_thi.toUpperCase()} — NĂM HỌC {activeExamObj.nam_hoc}
           </h2>
-          <p className="font-bold text-xs sm:text-sm uppercase text-sky-900">
+          <p className="font-bold text-[11px] sm:text-sm uppercase text-sky-900">
             TÍNH THEO ĐIỂM TRUNG BÌNH MÔN {subjects.join(", ").toUpperCase()} — KHỐI {grade}
           </p>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs text-center border-collapse border border-slate-400">
+        <div className="overflow-x-auto touch-scroll -mx-1 px-1">
+          <table className={`w-full text-center border-collapse border border-slate-400 ${fitMobile ? "text-[8px] sm:text-xs table-fixed" : "text-[11px] sm:text-xs whitespace-nowrap"}`}>
             <thead>
               <tr className="bg-slate-100 text-slate-900 font-bold">
-                <th rowSpan="2" className="border border-slate-400 p-2">STT</th>
-                <th rowSpan="2" className="border border-slate-400 p-2">Lớp</th>
-                <th rowSpan="2" className="border border-slate-400 p-2">SS</th>
+                <th rowSpan="2" className="border border-slate-400 p-1 sm:p-2">STT</th>
+                <th rowSpan="2" className="border border-slate-400 p-1 sm:p-2 sticky left-0 z-10 bg-slate-100">Lớp</th>
+                <th rowSpan="2" className="border border-slate-400 p-1 sm:p-2">SS</th>
                 {subjects.map((m) => (
-                  <th key={m} colSpan="4" className="border border-slate-400 p-2 uppercase bg-sky-50 text-sky-950">{m}</th>
+                  <th key={m} colSpan="4" className="border border-slate-400 p-1 sm:p-2 uppercase bg-sky-50 text-sky-950">{m}</th>
                 ))}
               </tr>
-              <tr className="bg-slate-50 text-slate-700 font-semibold text-[11px]">
+              <tr className="bg-slate-50 text-slate-700 font-semibold text-[9px] sm:text-[11px]">
                 {subjects.map((m) => (
                   <React.Fragment key={m}>
-                    <th className="border border-slate-400 p-1.5">Cao nhất</th>
-                    <th className="border border-slate-400 p-1.5">Thấp nhất</th>
-                    <th className="border border-slate-400 p-1.5">TB</th>
-                    <th className="border border-slate-400 p-1.5">Xếp thứ</th>
+                    <th className="border border-slate-400 p-1 sm:p-1.5">{fitMobile ? "Max" : "Cao nhất"}</th>
+                    <th className="border border-slate-400 p-1 sm:p-1.5">{fitMobile ? "Min" : "Thấp nhất"}</th>
+                    <th className="border border-slate-400 p-1 sm:p-1.5">TB</th>
+                    <th className="border border-slate-400 p-1 sm:p-1.5">{fitMobile ? "Hạng" : "Xếp thứ"}</th>
                   </React.Fragment>
                 ))}
               </tr>
@@ -1501,17 +1509,17 @@ function GradeStatsView({ data, filterExam, setFilterExam, notify }) {
             <tbody>
               {classRows.map((r) => (
                 <tr key={r.lop} className="hover:bg-slate-50">
-                  <td className="border border-slate-300 p-1.5">{r.stt}</td>
-                  <td className="border border-slate-300 p-1.5 font-bold text-slate-900">{r.lop}</td>
-                  <td className="border border-slate-300 p-1.5">{r.ss}</td>
+                  <td className="border border-slate-300 p-1 sm:p-1.5">{r.stt}</td>
+                  <td className="border border-slate-300 p-1 sm:p-1.5 font-bold text-slate-900 sticky left-0 z-10 bg-white">{r.lop}</td>
+                  <td className="border border-slate-300 p-1 sm:p-1.5">{r.ss}</td>
                   {subjects.map((m) => {
                     const s = r.bySub[m];
                     return (
                       <React.Fragment key={m}>
-                        <td className="border border-slate-300 p-1.5">{fmtNum(s.max)}</td>
-                        <td className="border border-slate-300 p-1.5">{fmtNum(s.min)}</td>
-                        <td className="border border-slate-300 p-1.5 font-bold text-sky-900">{fmt2(s.avg)}</td>
-                        <td className="border border-slate-300 p-1.5 font-semibold text-amber-800">{s.rank ?? "—"}</td>
+                        <td className="border border-slate-300 p-1 sm:p-1.5">{fmtNum(s.max)}</td>
+                        <td className="border border-slate-300 p-1 sm:p-1.5">{fmtNum(s.min)}</td>
+                        <td className="border border-slate-300 p-1 sm:p-1.5 font-bold text-sky-900">{fmt2(s.avg)}</td>
+                        <td className="border border-slate-300 p-1 sm:p-1.5 font-semibold text-amber-800">{s.rank ?? "—"}</td>
                       </React.Fragment>
                     );
                   })}
@@ -1519,14 +1527,14 @@ function GradeStatsView({ data, filterExam, setFilterExam, notify }) {
               ))}
               {classRows.length > 0 ? (
                 <tr className="bg-sky-50 font-extrabold text-slate-900">
-                  <td colSpan="2" className="border border-slate-400 p-2">Khối {grade}</td>
-                  <td className="border border-slate-400 p-2">{totalSS}</td>
+                  <td colSpan="2" className="border border-slate-400 p-1.5 sm:p-2 sticky left-0 z-10 bg-sky-50">Khối {grade}</td>
+                  <td className="border border-slate-400 p-1.5 sm:p-2">{totalSS}</td>
                   {subjects.map((m) => (
                     <React.Fragment key={m}>
-                      <td className="border border-slate-400 p-2"></td>
-                      <td className="border border-slate-400 p-2"></td>
-                      <td className="border border-slate-400 p-2 text-sky-900">{fmt2(gradeSummaryBySub[m].avg)}</td>
-                      <td className="border border-slate-400 p-2"></td>
+                      <td className="border border-slate-400 p-1 sm:p-2"></td>
+                      <td className="border border-slate-400 p-1 sm:p-2"></td>
+                      <td className="border border-slate-400 p-1 sm:p-2 text-sky-900">{fmt2(gradeSummaryBySub[m].avg)}</td>
+                      <td className="border border-slate-400 p-1 sm:p-2"></td>
                     </React.Fragment>
                   ))}
                 </tr>
@@ -1539,13 +1547,13 @@ function GradeStatsView({ data, filterExam, setFilterExam, notify }) {
       </div>
 
       {/* BẢNG 2: PHỔ ĐIỂM CHI TIẾT TỪNG MÔN */}
-      <div className="print-card bg-white rounded-2xl border border-slate-200 p-5 space-y-4 shadow-sm">
+      <div className="print-card bg-white rounded-2xl border border-slate-200 p-2.5 sm:p-5 space-y-3 sm:space-y-4 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="font-extrabold text-sm sm:text-base uppercase text-slate-900">
+            <h3 className="font-extrabold text-xs sm:text-base uppercase text-slate-900">
               PHỔ ĐIỂM CHI TIẾT MÔN {selectedSubject.toUpperCase()} — KHỐI {grade}
             </h3>
-            <p className="text-xs text-slate-500">Chọn môn bên phải để xem phổ điểm chi tiết theo từng mức điểm</p>
+            <p className="text-[11px] sm:text-xs text-slate-500">Vuốt ngang hoặc bấm "Co giãn vừa màn hình" để xem trọn bảng trên điện thoại</p>
           </div>
           <div className="flex flex-wrap gap-1.5 no-print">
             {subjects.map((m) => (
@@ -1560,27 +1568,27 @@ function GradeStatsView({ data, filterExam, setFilterExam, notify }) {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs text-center border-collapse border border-slate-400">
+        <div className="overflow-x-auto touch-scroll -mx-1 px-1">
+          <table className={`w-full text-center border-collapse border border-slate-400 ${fitMobile ? "text-[8px] sm:text-xs table-fixed" : "text-[11px] sm:text-xs whitespace-nowrap"}`}>
             <thead>
               <tr className="bg-slate-100 text-slate-900 font-bold">
-                <th rowSpan="2" className="border border-slate-400 p-2">TT</th>
-                <th rowSpan="2" className="border border-slate-400 p-2">Lớp</th>
-                <th rowSpan="2" className="border border-slate-400 p-2">SS</th>
-                <th rowSpan="2" className="border border-slate-400 p-2">M</th>
-                <th rowSpan="2" className="border border-slate-400 p-2">Vắng</th>
-                <th colSpan="9" className="border border-slate-400 p-2 uppercase bg-amber-50 text-amber-950">{selectedSubject}</th>
+                <th rowSpan="2" className="border border-slate-400 p-1 sm:p-2">TT</th>
+                <th rowSpan="2" className="border border-slate-400 p-1 sm:p-2 sticky left-0 z-10 bg-slate-100">Lớp</th>
+                <th rowSpan="2" className="border border-slate-400 p-1 sm:p-2">SS</th>
+                <th rowSpan="2" className="border border-slate-400 p-1 sm:p-2">M</th>
+                <th rowSpan="2" className="border border-slate-400 p-1 sm:p-2">Vắng</th>
+                <th colSpan="9" className="border border-slate-400 p-1 sm:p-2 uppercase bg-amber-50 text-amber-950">{selectedSubject}</th>
               </tr>
-              <tr className="bg-slate-50 text-slate-700 font-semibold text-[11px]">
-                <th className="border border-slate-400 p-1.5">Dưới 1</th>
-                <th className="border border-slate-400 p-1.5">1đ - 2.75đ</th>
-                <th className="border border-slate-400 p-1.5">3đ - 4.75đ</th>
-                <th className="border border-slate-400 p-1.5">5đ - 6.25đ</th>
-                <th className="border border-slate-400 p-1.5">6.5đ - 7.75đ</th>
-                <th className="border border-slate-400 p-1.5">8đ - 8.75đ</th>
-                <th className="border border-slate-400 p-1.5">9đ - 10đ</th>
-                <th className="border border-slate-400 p-1.5">Trên TB</th>
-                <th className="border border-slate-400 p-1.5">Điểm TB</th>
+              <tr className="bg-slate-50 text-slate-700 font-semibold text-[9px] sm:text-[11px]">
+                <th className="border border-slate-400 p-1 sm:p-1.5">{fitMobile ? "<1" : "Dưới 1"}</th>
+                <th className="border border-slate-400 p-1 sm:p-1.5">{fitMobile ? "1-2.75" : "1đ - 2.75đ"}</th>
+                <th className="border border-slate-400 p-1 sm:p-1.5">{fitMobile ? "3-4.75" : "3đ - 4.75đ"}</th>
+                <th className="border border-slate-400 p-1 sm:p-1.5">{fitMobile ? "5-6.25" : "5đ - 6.25đ"}</th>
+                <th className="border border-slate-400 p-1 sm:p-1.5">{fitMobile ? "6.5-7.75" : "6.5đ - 7.75đ"}</th>
+                <th className="border border-slate-400 p-1 sm:p-1.5">{fitMobile ? "8-8.75" : "8đ - 8.75đ"}</th>
+                <th className="border border-slate-400 p-1 sm:p-1.5">{fitMobile ? "9-10" : "9đ - 10đ"}</th>
+                <th className="border border-slate-400 p-1 sm:p-1.5">{fitMobile ? "≥TB" : "Trên TB"}</th>
+                <th className="border border-slate-400 p-1 sm:p-1.5">{fitMobile ? "TB" : "Điểm TB"}</th>
               </tr>
             </thead>
             <tbody>
@@ -1588,26 +1596,26 @@ function GradeStatsView({ data, filterExam, setFilterExam, notify }) {
                 const s = r.bySub[selectedSubject];
                 return (
                   <tr key={r.lop} className="hover:bg-slate-50">
-                    <td className="border border-slate-300 p-1.5">{r.stt}</td>
-                    <td className="border border-slate-300 p-1.5 font-bold text-slate-900">{r.lop}</td>
-                    <td className="border border-slate-300 p-1.5">{r.ss}</td>
-                    <td className="border border-slate-300 p-1.5">{s.exempt}</td>
-                    <td className="border border-slate-300 p-1.5">{s.absent}</td>
-                    {s.buckets.map((cnt, bi) => <td key={bi} className="border border-slate-300 p-1.5">{cnt}</td>)}
-                    <td className="border border-slate-300 p-1.5 font-semibold text-emerald-800">{s.aboveAvg}</td>
-                    <td className="border border-slate-300 p-1.5 font-extrabold text-slate-900">{fmt2(s.avg)}</td>
+                    <td className="border border-slate-300 p-1 sm:p-1.5">{r.stt}</td>
+                    <td className="border border-slate-300 p-1 sm:p-1.5 font-bold text-slate-900 sticky left-0 z-10 bg-white">{r.lop}</td>
+                    <td className="border border-slate-300 p-1 sm:p-1.5">{r.ss}</td>
+                    <td className="border border-slate-300 p-1 sm:p-1.5">{s.exempt}</td>
+                    <td className="border border-slate-300 p-1 sm:p-1.5">{s.absent}</td>
+                    {s.buckets.map((cnt, bi) => <td key={bi} className="border border-slate-300 p-1 sm:p-1.5">{cnt}</td>)}
+                    <td className="border border-slate-300 p-1 sm:p-1.5 font-semibold text-emerald-800">{s.aboveAvg}</td>
+                    <td className="border border-slate-300 p-1 sm:p-1.5 font-extrabold text-slate-900">{fmt2(s.avg)}</td>
                   </tr>
                 );
               })}
               {classRows.length > 0 && (
                 <tr className="bg-amber-50/70 font-extrabold text-slate-900">
-                  <td colSpan="2" className="border border-slate-400 p-2">Tổng Khối {grade}</td>
-                  <td className="border border-slate-400 p-2">{totalSS}</td>
-                  <td className="border border-slate-400 p-2">{gradeSummaryBySub[selectedSubject].exempt}</td>
-                  <td className="border border-slate-400 p-2">{gradeSummaryBySub[selectedSubject].absent}</td>
-                  {gradeSummaryBySub[selectedSubject].buckets.map((cnt, bi) => <td key={bi} className="border border-slate-400 p-2">{cnt}</td>)}
-                  <td className="border border-slate-400 p-2 text-emerald-800">{gradeSummaryBySub[selectedSubject].aboveAvg}</td>
-                  <td className="border border-slate-400 p-2">{fmt2(gradeSummaryBySub[selectedSubject].avg)}</td>
+                  <td colSpan="2" className="border border-slate-400 p-1.5 sm:p-2 sticky left-0 z-10 bg-amber-50">Tổng K{grade}</td>
+                  <td className="border border-slate-400 p-1.5 sm:p-2">{totalSS}</td>
+                  <td className="border border-slate-400 p-1.5 sm:p-2">{gradeSummaryBySub[selectedSubject].exempt}</td>
+                  <td className="border border-slate-400 p-1.5 sm:p-2">{gradeSummaryBySub[selectedSubject].absent}</td>
+                  {gradeSummaryBySub[selectedSubject].buckets.map((cnt, bi) => <td key={bi} className="border border-slate-400 p-1.5 sm:p-2">{cnt}</td>)}
+                  <td className="border border-slate-400 p-1.5 sm:p-2 text-emerald-800">{gradeSummaryBySub[selectedSubject].aboveAvg}</td>
+                  <td className="border border-slate-400 p-1.5 sm:p-2">{fmt2(gradeSummaryBySub[selectedSubject].avg)}</td>
                 </tr>
               )}
             </tbody>
