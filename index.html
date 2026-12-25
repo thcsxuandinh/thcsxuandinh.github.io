@@ -623,6 +623,7 @@ function AdminPortal({ token, user, onLogout, notify }) {
   const [showAddExam, setShowAddExam] = useState(false);
   const [showAddStudent, setShowAddStudent] = useState(false);
   const [showAddGvcn, setShowAddGvcn] = useState(false);
+  const [showAdminPwd, setShowAdminPwd] = useState(false);
   const [editScoreTarget, setEditScoreTarget] = useState(null);
   const [resetPwdStudent, setResetPwdStudent] = useState(null);
   const [resetPwdGvcn, setResetPwdGvcn] = useState(null);
@@ -909,10 +910,13 @@ function AdminPortal({ token, user, onLogout, notify }) {
               <p className="text-xs text-teal-300">Đăng nhập: {user.ho_ten}</p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <a href={data.config.spreadsheet_url} target="_blank" rel="noreferrer" className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600/20 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-600/30">
               📗 Mở Google Sheet
             </a>
+            <button onClick={() => setShowAdminPwd(true)} className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white/10 hover:bg-white/20 text-white">
+              🔑 Đổi mật khẩu
+            </button>
             <button onClick={onLogout} className="px-3 py-1.5 text-xs font-bold rounded-lg bg-rose-600 hover:bg-rose-700 text-white">Đăng xuất</button>
           </div>
         </div>
@@ -1283,6 +1287,7 @@ function AdminPortal({ token, user, onLogout, notify }) {
       {editScoreTarget && <Edit4ScoresModal token={token} target={editScoreTarget} onClose={() => setEditScoreTarget(null)} onDone={() => { setEditScoreTarget(null); notify("Đã lưu điểm 4 môn & cập nhật xếp hạng khối!"); load(); }} />}
       {resetPwdStudent && <ResetPasswordModal token={token} title={`🔑 Reset mật khẩu HS — ${resetPwdStudent.ho_ten}`} endpoint={`/api/admin/students/${resetPwdStudent.ma_hs}/reset-password`} onClose={() => setResetPwdStudent(null)} onDone={(pwd) => { setResetPwdStudent(null); notify(`🔑 Đã reset mật khẩu của ${resetPwdStudent.ho_ten} thành "${pwd}"!`); load(); }} />}
       {resetPwdGvcn && <ResetPasswordModal token={token} title={`🔑 Reset mật khẩu GVCN — ${resetPwdGvcn.ho_ten}`} endpoint={`/api/admin/gvcn/${resetPwdGvcn.ma_gv}/reset-password`} onClose={() => setResetPwdGvcn(null)} onDone={(pwd) => { setResetPwdGvcn(null); notify(`🔑 Đã reset mật khẩu của ${resetPwdGvcn.ho_ten} thành "${pwd}"!`); load(); }} />}
+      {showAdminPwd && <ChangePasswordModal token={token} onClose={() => setShowAdminPwd(false)} notify={notify} />}
     </div>
   );
 }
