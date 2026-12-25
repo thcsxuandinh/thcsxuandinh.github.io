@@ -978,12 +978,20 @@ function AdminPortal({ token, user, onLogout, notify }) {
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between gap-2 pt-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                       <input
                         defaultValue={ex.thong_bao_khi_dong}
                         onBlur={(e) => { if (e.target.value !== ex.thong_bao_khi_dong) updateExam(ex, { thong_bao_khi_dong: e.target.value }, "Đã lưu thông báo!"); }}
-                        className="flex-1 px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 focus:bg-white"
+                        className="flex-1 min-w-[140px] px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 focus:bg-white"
                       />
+                      {open && (
+                        <button
+                          onClick={() => { setFilterExam(ex.ma_ky_thi); setFilterGrade("ALL"); setFilterClass("ALL"); setTab("scores"); }}
+                          className="shrink-0 px-3 py-1.5 text-xs font-bold rounded-lg bg-sky-700 text-white hover:bg-sky-800 shadow-sm"
+                        >
+                          ✏️ Nhập điểm
+                        </button>
+                      )}
                       <button
                         onClick={() => clearExamScores(ex)}
                         className="shrink-0 px-3 py-1.5 text-xs font-bold rounded-lg bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100"
