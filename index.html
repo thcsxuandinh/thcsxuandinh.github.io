@@ -78,9 +78,13 @@ const getExamSubjects = (ex) => {
 };
 
 function App() {
-  const [token, setToken] = useState(localStorage.getItem("grade_token") || "");
+  const [token, setToken] = useState(() => {
+    localStorage.removeItem("grade_token");
+    localStorage.removeItem("grade_user");
+    return sessionStorage.getItem("grade_token") || "";
+  });
   const [user, setUser] = useState(() => {
-    try { return JSON.parse(localStorage.getItem("grade_user") || "null"); } catch { return null; }
+    try { return JSON.parse(sessionStorage.getItem("grade_user") || "null"); } catch { return null; }
   });
   const [publicInfo, setPublicInfo] = useState({ app_name: "Trường THCS Xuân Đỉnh", school_name: "TRƯỜNG THCS XUÂN ĐỈNH", school_year: "2026 - 2027", announcements: [] });
   const [toast, setToast] = useState(null);
@@ -95,8 +99,8 @@ function App() {
   }, []);
 
   const handleLogin = (newToken, newUser) => {
-    localStorage.setItem("grade_token", newToken);
-    localStorage.setItem("grade_user", JSON.stringify(newUser));
+    sessionStorage.setItem("grade_token", newToken);
+    sessionStorage.setItem("grade_user", JSON.stringify(newUser));
     setToken(newToken);
     setUser(newUser);
     notify(`Xin chào ${newUser.ho_ten}!`);
@@ -104,6 +108,8 @@ function App() {
 
   const handleLogout = async () => {
     if (token) await api("/api/auth/logout", { method: "POST", body: "{}" }, token);
+    sessionStorage.removeItem("grade_token");
+    sessionStorage.removeItem("grade_user");
     localStorage.removeItem("grade_token");
     localStorage.removeItem("grade_user");
     setToken("");
