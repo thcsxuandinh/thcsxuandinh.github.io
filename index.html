@@ -194,6 +194,8 @@ function LoginView({ publicInfo, onLogin }) {
 function StudentPortal({ token, user, onLogout, notify }) {
   const [data, setData] = useState(null);
   const [examId, setExamId] = useState("CK1");
+  const [portalView, setPortalView] = useState("exams");
+  const [txSem, setTxSem] = useState("HK1");
   const [showPwd, setShowPwd] = useState(false);
 
   const load = async () => {
@@ -204,6 +206,9 @@ function StudentPortal({ token, user, onLogout, notify }) {
       if (res.data.exams.length && !res.data.exams.some((e) => e.ma_ky_thi === examId)) {
         setExamId(res.data.exams[0].ma_ky_thi);
       }
+      const openSems = res.data.tx_open_sems || [];
+      if (openSems.length && !openSems.includes(txSem)) setTxSem(openSems[0]);
+      if (!res.data.exams.length && openSems.length) setPortalView("tx");
     }
   };
 
@@ -212,11 +217,15 @@ function StudentPortal({ token, user, onLogout, notify }) {
   if (!data) return <div className="p-12 text-center text-slate-400">Đang tải bảng điểm cá nhân...</div>;
 
   const openExams = data.exams.filter((e) => e.trang_thai_mo === "MO");
+  const txOpenSems = data.tx_open_sems || [];
   const activeExam = openExams.find((e) => e.ma_ky_thi === examId) || openExams[openExams.length - 1] || null;
   const isOpen = !!activeExam;
   const subjects = getExamSubjects(activeExam);
   const ranking = isOpen ? data.rankings?.[activeExam.ma_ky_thi] : null;
   const khoiLabel = data.khoi ? `Khối ${data.khoi}` : "Khối";
+  const txRowsForSem = (data.tx_board || []).filter((r) => r.hoc_ky === txSem);
+  const txDtbs = txRowsForSem.map((r) => r.dtb).filter((v) => v != null && !isNaN(v));
+  const txOverallAvg = txDtbs.length ? (txDtbs.reduce((a, b) => a + b, 0) / txDtbs.length).toFixed(2) : "—";
 
   const rows = isOpen
     ? subjects.map((sub) => {
@@ -251,6 +260,101 @@ function StudentPortal({ token, user, onLogout, notify }) {
           <span className="text-sky-700">Ngày sinh: <b>{data.user.ngay_sinh || "—"}</b> • Giới tính: <b>{data.user.gioi_tinh || "—"}</b></span>
         </div>
 
+        {txOpenSems.length > 0 && (
+          <div className="flex flex-wrap gap-2 no-print">
+            <button
+              onClick={() => setPortalView("exams")}
+              className={`px-4 py-2 rounded-xl text-xs font-bold border transition ${portalView === "exams" ? "bg-sky-700 text-white border-sky-700 shadow" : "bg-white text-slate-700 border-slate-200 hover:border-sky-400"}`}
+            >
+              🏆 Điểm Các Kỳ Thi
+            </button>
+            <button
+              onClick={() => setPortalView("tx")}
+              className={`px-4 py-2 rounded-xl text-xs font-bold border transition ${portalView === "tx" ? "bg-indigo-700 text-white border-indigo-700 shadow" : "bg-white text-slate-700 border-slate-200 hover:border-indigo-400"}`}
+            >
+              📚 Điểm Môn Học ({txOpenSems.map((s) => (s === "HK1" ? "HK I" : "HK II")).join(" & ")})
+            </button>
+          </div>
+        )}
+
+        {portalView === "tx" && txOpenSems.length > 0 ? (
+          <div className="print-card bg-white rounded-2xl sm:rounded-3xl border border-slate-200 p-3.5 sm:p-8 shadow-sm space-y-5">
+            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
+              <div>
+                <p className="text-xs font-bold uppercase text-indigo-700">{data.config.school_name} • Năm học {data.config.school_year}</p>
+                <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 mt-1">BẢNG ĐIỂM MÔN HỌC — {txSem === "HK1" ? "HỌC KỲ I" : "HỌC KỲ II"}</h2>
+                <p className="text-xs text-slate-500 mt-1">
+                  Học sinh: <b>{data.user.ho_ten}</b> • SBD: <b>{data.user.sbd || data.user.ma_hs}</b> • Lớp: <b>{data.user.lop}</b>
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 no-print">
+                {txOpenSems.map((hk) => (
+                  <button
+                    key={hk}
+                    onClick={() => setTxSem(hk)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold border ${txSem === hk ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-700 border-slate-200"}`}
+                  >
+                    {hk === "HK1" ? "Học Kỳ I" : "Học Kỳ II"}
+                  </button>
+                ))}
+                <button onClick={() => window.print()} className="px-3.5 py-1.5 text-xs font-bold rounded-lg bg-slate-900 text-white hover:bg-slate-700">
+                  🖨️ In bảng điểm
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="p-3.5 rounded-2xl bg-indigo-50 border border-indigo-100 text-center">
+                <div className="text-2xl font-extrabold text-indigo-800">{txRowsForSem.length}</div>
+                <div className="text-xs text-indigo-700 font-medium mt-0.5">Số môn đã có điểm</div>
+              </div>
+              <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-center">
+                <div className="text-2xl font-extrabold text-emerald-800">{txOverallAvg}</div>
+                <div className="text-xs text-emerald-700 font-medium mt-0.5">ĐTB chung các môn ({txSem === "HK1" ? "HK I" : "HK II"})</div>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto touch-scroll">
+              <table className="w-full text-xs sm:text-sm text-left border border-slate-200 rounded-xl overflow-hidden">
+                <thead className="bg-slate-900 text-white text-[11px] uppercase">
+                  <tr>
+                    <th className="p-2.5 text-center w-10">STT</th>
+                    <th className="p-2.5">Môn học</th>
+                    <th className="p-2.5 text-center">TX1</th>
+                    <th className="p-2.5 text-center">TX2</th>
+                    <th className="p-2.5 text-center">TX3</th>
+                    <th className="p-2.5 text-center">TX4</th>
+                    <th className="p-2.5 text-center bg-sky-900">ĐĐG gk</th>
+                    <th className="p-2.5 text-center bg-indigo-900">ĐĐG ck</th>
+                    <th className="p-2.5 text-center bg-emerald-900">ĐTB mhk</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {txRowsForSem.map((r, idx) => (
+                    <tr key={r.mon_hoc} className="hover:bg-slate-50">
+                      <td className="p-2.5 text-center text-slate-500">{idx + 1}</td>
+                      <td className="p-2.5 font-bold text-slate-900">{r.mon_hoc}</td>
+                      <td className="p-2.5 text-center">{r.tx1 || "—"}</td>
+                      <td className="p-2.5 text-center">{r.tx2 || "—"}</td>
+                      <td className="p-2.5 text-center">{r.tx3 || "—"}</td>
+                      <td className="p-2.5 text-center">{r.tx4 || "—"}</td>
+                      <td className="p-2.5 text-center font-semibold text-sky-800 bg-sky-50/40">{r.gk || "—"}</td>
+                      <td className="p-2.5 text-center font-semibold text-indigo-800 bg-indigo-50/40">{r.ck || "—"}</td>
+                      <td className="p-2.5 text-center font-extrabold text-emerald-800 bg-emerald-50/50">{r.dtb != null ? r.dtb.toFixed(1) : "—"}</td>
+                    </tr>
+                  ))}
+                  {!txRowsForSem.length && (
+                    <tr><td colSpan="9" className="p-8 text-center text-slate-400">Chưa có dữ liệu điểm môn học cho {txSem === "HK1" ? "Học kỳ I" : "Học kỳ II"}.</td></tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+            <p className="text-[11px] text-slate-500">
+              * ĐTB mhk tính theo Thông tư 22: (Tổng điểm TX + 2 × ĐĐG gk + 3 × ĐĐG ck) / (Số điểm TX + 5), làm tròn 1 chữ số thập phân.
+            </p>
+          </div>
+        ) : (
+        <>
         {openExams.length > 0 && (
           <div className="flex flex-wrap gap-2 no-print">
             {openExams.map((ex) => {
@@ -349,6 +453,8 @@ function StudentPortal({ token, user, onLogout, notify }) {
             {/* Student Progress Line Chart across Open Exams */}
             <StudentProgressChart exams={data.exams} scores={data.scores} rankings={data.rankings || {}} />
           </div>
+        )}
+        </>
         )}
       </main>
 
@@ -452,6 +558,7 @@ function StudentProgressChart({ exams, scores, rankings }) {
 function GvcnPortal({ token, user, onLogout, notify }) {
   const [data, setData] = useState(null);
   const [examId, setExamId] = useState("CK1");
+  const [gvTab, setGvTab] = useState("exams");
   const [showPwd, setShowPwd] = useState(false);
 
   const load = async () => {
@@ -521,7 +628,39 @@ function GvcnPortal({ token, user, onLogout, notify }) {
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-4 pt-6 space-y-5">
+      <main className="max-w-6xl mx-auto px-2.5 sm:px-4 pt-4 sm:pt-6 space-y-5">
+        <div className="flex flex-wrap gap-2 no-print">
+          <button
+            onClick={() => setGvTab("exams")}
+            className={`px-4 py-2.5 rounded-xl text-xs font-bold transition ${gvTab === "exams" ? "bg-purple-900 text-white shadow" : "bg-white text-slate-700 border border-slate-200 hover:border-purple-400"}`}
+          >
+            📊 Điểm Thi Lớp {data.gvcn.lop}
+          </button>
+          <button
+            onClick={() => setGvTab("tx")}
+            className={`px-4 py-2.5 rounded-xl text-xs font-bold transition ${gvTab === "tx" ? "bg-indigo-700 text-white shadow" : "bg-white text-slate-700 border border-slate-200 hover:border-indigo-400"}`}
+          >
+            📚 Nhập & Xem Điểm Thường Xuyên ({data.gvcn.lop})
+          </button>
+        </div>
+
+        {gvTab === "tx" ? (
+          <TxGradebookPanel
+            token={token}
+            role="GVCN"
+            schoolName={data.config.school_name}
+            schoolYear={data.config.school_year}
+            students={data.students}
+            fixedClass={data.gvcn.lop}
+            txSubjects={data.tx_subjects}
+            txSettings={data.tx_settings || { HK1: "DONG", HK2: "DONG" }}
+            txScores={data.tx_scores || []}
+            examScores={data.gkck_scores || []}
+            onReload={load}
+            notify={notify}
+          />
+        ) : (
+        <>
         <div className="p-3 rounded-2xl bg-purple-50 border border-purple-200 text-xs text-purple-900 flex flex-wrap items-center justify-between gap-2 no-print">
           <span>🔒 <b>Phạm vi GVCN:</b> Bạn đang xem dữ liệu của riêng lớp <b>{data.gvcn.lop}</b> ({data.students.length} học sinh). Không hiển thị điểm các lớp khác.</span>
           {activeExam && (
@@ -608,6 +747,8 @@ function GvcnPortal({ token, user, onLogout, notify }) {
             </table>
           </div>
         </div>
+        )}
+        </>
         )}
       </main>
 
@@ -927,6 +1068,7 @@ function AdminPortal({ token, user, onLogout, notify }) {
           {[
             ["exams", `🔐 Đóng/Mở & Xóa Điểm Kỳ Thi (${data.exams.length})`],
             ["scores", `📊 Bảng Điểm, Hạng Khối & Nhập Excel`],
+            ["tx", `📚 Điểm Thường Xuyên & ĐTB Môn`],
             ["stats", `📈 Thống Kê Khối`],
             ["students", `🎓 Tài Khoản Học Sinh (${data.students.length})`],
             ["gvcn", `👩‍🏫 Tài Khoản GVCN (${(data.gvcns || []).length})`],
@@ -1103,6 +1245,24 @@ function AdminPortal({ token, user, onLogout, notify }) {
               </table>
             </div>
           </div>
+        )}
+
+        {/* TAB 2A: TX & SUBJECT GRADEBOOK */}
+        {tab === "tx" && (
+          <TxGradebookPanel
+            token={token}
+            role="ADMIN"
+            schoolName={data.config.school_name}
+            schoolYear={data.config.school_year}
+            students={data.students}
+            fixedClass={null}
+            txSubjects={data.tx_subjects}
+            txSettings={data.tx_settings || { HK1: "DONG", HK2: "DONG" }}
+            txScores={data.tx_scores || []}
+            examScores={data.scores || []}
+            onReload={load}
+            notify={notify}
+          />
         )}
 
         {/* TAB 2B: GRADE STATISTICS (2 OFFICIAL SCHOOL TABLES + EXCEL/PRINT) */}
@@ -1805,6 +1965,416 @@ function Edit4ScoresModal({ token, target, onClose, onDone }) {
         <button onClick={submit} className="px-4 py-2 text-xs font-bold rounded-lg bg-sky-700 text-white">Lưu điểm & Tính hạng khối</button>
       </div>
     </Modal>
+  );
+}
+
+/* ==================== TX & SUBJECT GRADEBOOK PANEL (ADMIN + GVCN) ==================== */
+const DEFAULT_TX_SUBJECTS = ["Toán", "Văn", "Tiếng Anh", "KHTN", "LS&ĐL", "GDCD", "Công nghệ", "Tin"];
+
+function calcDtbMhk(tx1, tx2, tx3, tx4, gk, ck) {
+  const parse = (v) => {
+    const s = String(v === null || v === undefined ? "" : v).trim().replace(",", ".");
+    if (s === "") return null;
+    const n = parseFloat(s);
+    return isNaN(n) ? null : n;
+  };
+  const txs = [tx1, tx2, tx3, tx4].map(parse).filter((v) => v !== null);
+  const gkN = parse(gk);
+  const ckN = parse(ck);
+  let num = txs.reduce((a, b) => a + b, 0);
+  let den = txs.length;
+  if (gkN !== null) { num += gkN * 2; den += 2; }
+  if (ckN !== null) { num += ckN * 3; den += 3; }
+  if (den === 0) return null;
+  return Math.round((num / den) * 10) / 10;
+}
+
+function TxGradebookPanel({ token, role, schoolName, schoolYear, students, fixedClass, txSubjects, txSettings, txScores, examScores, onReload, notify }) {
+  const subjectsList = (txSubjects && txSubjects.length) ? txSubjects : DEFAULT_TX_SUBJECTS;
+  const classes = [...new Set(students.map((s) => s.lop).filter(Boolean))].sort((a, b) => a.localeCompare(b, "vi", { numeric: true }));
+
+  const [hk, setHk] = useState("HK1");
+  const [selectedClass, setSelectedClass] = useState(fixedClass || classes[0] || "");
+  const [selectedSubject, setSelectedSubject] = useState(subjectsList[0] || "Toán");
+  const [drafts, setDrafts] = useState({});
+  const [dirty, setDirty] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const activeClass = fixedClass || (classes.includes(selectedClass) ? selectedClass : (classes[0] || ""));
+  const classStudents = students
+    .filter((s) => s.lop === activeClass)
+    .sort((a, b) => String(a.sbd || a.ma_hs).localeCompare(String(b.sbd || b.ma_hs), "vi", { numeric: true }));
+
+  const gkExamId = hk === "HK1" ? "GK1" : "GK2";
+  const ckExamId = hk === "HK1" ? "CK1" : "CK2";
+
+  const getAutoExamScore = (maHs, examCode) => {
+    const f = (examScores || []).find((s) => s.ma_hs === maHs && s.ma_ky_thi === examCode && s.mon_hoc === selectedSubject);
+    return f && String(f.diem || "").trim() !== "" ? String(f.diem).replace(",", ".") : "";
+  };
+
+  useEffect(() => {
+    const next = {};
+    classStudents.forEach((st) => {
+      const f = (txScores || []).find((t) => t.hoc_ky === hk && t.ma_hs === st.ma_hs && t.mon_hoc === selectedSubject);
+      next[st.ma_hs] = {
+        tx1: f?.tx1 || "",
+        tx2: f?.tx2 || "",
+        tx3: f?.tx3 || "",
+        tx4: f?.tx4 || "",
+        gk_manual: f?.gk_manual || "",
+        ck_manual: f?.ck_manual || ""
+      };
+    });
+    setDrafts(next);
+    setDirty(false);
+  }, [hk, activeClass, selectedSubject, txScores]);
+
+  const updateCell = (maHs, field, val) => {
+    setDrafts((prev) => ({
+      ...prev,
+      [maHs]: { ...(prev[maHs] || { tx1: "", tx2: "", tx3: "", tx4: "", gk_manual: "", ck_manual: "" }), [field]: val }
+    }));
+    setDirty(true);
+  };
+
+  const saveAll = async (customDrafts) => {
+    const source = customDrafts || drafts;
+    const rows = classStudents.map((st) => {
+      const d = source[st.ma_hs] || {};
+      return {
+        ma_hs: st.ma_hs,
+        tx1: d.tx1 || "",
+        tx2: d.tx2 || "",
+        tx3: d.tx3 || "",
+        tx4: d.tx4 || "",
+        gk_manual: d.gk_manual || "",
+        ck_manual: d.ck_manual || ""
+      };
+    });
+    setSaving(true);
+    const res = await api("/api/tx/save-batch", {
+      method: "POST",
+      body: JSON.stringify({ hoc_ky: hk, mon_hoc: selectedSubject, rows })
+    }, token);
+    setSaving(false);
+    if (res.ok) {
+      setDirty(false);
+      notify(`✅ Đã lưu điểm ${selectedSubject} (${hk === "HK1" ? "Học kỳ I" : "Học kỳ II"}) cho lớp ${activeClass}!`);
+      onReload();
+    } else {
+      notify(res.data?.error || "Lỗi lưu điểm thường xuyên", "err");
+    }
+  };
+
+  const toggleTxOpen = async (targetHk) => {
+    const nextState = (txSettings?.[targetHk] === "MO") ? "DONG" : "MO";
+    const res = await api("/api/admin/tx/toggle", {
+      method: "POST",
+      body: JSON.stringify({ hoc_ky: targetHk, trang_thai_mo: nextState })
+    }, token);
+    if (res.ok) {
+      notify(nextState === "MO" ? `🔓 Đã MỞ xem Điểm Môn Học ${targetHk === "HK1" ? "Học kỳ I" : "Học kỳ II"} cho Học sinh!` : `🔒 Đã ĐÓNG xem Điểm Môn Học ${targetHk === "HK1" ? "Học kỳ I" : "Học kỳ II"}!`);
+      onReload();
+    }
+  };
+
+  const clearClassSubjectTx = async () => {
+    if (!window.confirm(`Xóa toàn bộ điểm Thường xuyên môn ${selectedSubject} (${hk === "HK1" ? "HK I" : "HK II"}) của lớp ${activeClass}? (Điểm GK/CK lấy từ kỳ thi vẫn giữ nguyên)`)) return;
+    const res = await api("/api/admin/tx/clear", {
+      method: "POST",
+      body: JSON.stringify({ hoc_ky: hk, lop: activeClass, mon_hoc: selectedSubject })
+    }, token);
+    if (res.ok) {
+      notify(`🗑️ Đã xóa ${res.data.removed} dòng điểm TX môn ${selectedSubject} lớp ${activeClass}!`);
+      onReload();
+    }
+  };
+
+  const buildSheetAoa = (isTemplate) => {
+    const titleRow = [`LỚP: ${activeClass}`, "", "", `Môn: ${selectedSubject}`, "", "", "", "", "", "", hk === "HK1" ? "HỌC KỲ I" : "HỌC KỲ II"];
+    const headerRow = ["Số TT", "Mã học sinh", "Họ và tên học sinh", "Ngày sinh", "TX1", "TX2", "TX3", "TX4", "ĐĐG gk", "ĐĐG ck", "ĐTB mhk"];
+    const aoa = [titleRow, headerRow];
+    classStudents.forEach((st, idx) => {
+      const d = drafts[st.ma_hs] || {};
+      const gkAuto = getAutoExamScore(st.ma_hs, gkExamId);
+      const ckAuto = getAutoExamScore(st.ma_hs, ckExamId);
+      const gkEff = gkAuto !== "" ? gkAuto : (d.gk_manual || "");
+      const ckEff = ckAuto !== "" ? ckAuto : (d.ck_manual || "");
+      const numOrBlank = (v) => {
+        const s = String(v || "").trim().replace(",", ".");
+        if (s === "") return "";
+        const n = parseFloat(s);
+        return isNaN(n) ? "" : n;
+      };
+      if (isTemplate) {
+        aoa.push([idx + 1, st.sbd || st.ma_hs, st.ho_ten, st.ngay_sinh || "", "", "", "", "", numOrBlank(gkAuto), numOrBlank(ckAuto), ""]);
+      } else {
+        const dtb = calcDtbMhk(d.tx1, d.tx2, d.tx3, d.tx4, gkEff, ckEff);
+        aoa.push([
+          idx + 1, st.sbd || st.ma_hs, st.ho_ten, st.ngay_sinh || "",
+          numOrBlank(d.tx1), numOrBlank(d.tx2), numOrBlank(d.tx3), numOrBlank(d.tx4),
+          numOrBlank(gkEff), numOrBlank(ckEff), dtb !== null ? dtb : ""
+        ]);
+      }
+    });
+    return aoa;
+  };
+
+  const downloadTxExcel = (isTemplate) => {
+    if (!activeClass) return notify("Chưa có lớp học sinh nào!", "err");
+    const aoa = buildSheetAoa(isTemplate);
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    ws["!cols"] = [{ wch: 7 }, { wch: 14 }, { wch: 24 }, { wch: 13 }, { wch: 8 }, { wch: 8 }, { wch: 8 }, { wch: 8 }, { wch: 10 }, { wch: 10 }, { wch: 10 }];
+    XLSX.utils.book_append_sheet(wb, ws, `${activeClass}_${hk}`);
+    const fname = isTemplate
+      ? `Mau_DiemTX_${activeClass}_${selectedSubject}_${hk}.xlsx`
+      : `BangDiemMon_${activeClass}_${selectedSubject}_${hk}.xlsx`;
+    XLSX.writeFile(wb, fname);
+    notify(isTemplate ? `📄 Đã tải file mẫu nhập điểm ${selectedSubject} lớp ${activeClass}!` : `📊 Đã xuất bảng điểm ${selectedSubject} lớp ${activeClass}!`);
+  };
+
+  const handleImportTxExcel = async (file) => {
+    if (!file || !activeClass) return;
+    try {
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, { type: "array" });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+      if (!aoa.length) return notify("File Excel trống!", "err");
+
+      // Find header row in first 6 rows
+      let hIdx = -1;
+      for (let i = 0; i < Math.min(6, aoa.length); i++) {
+        const line = aoa[i].map((c) => String(c || "").trim().toLowerCase());
+        if (line.some((c) => c === "tx1" || c.includes("mã học sinh") || c.includes("ma hoc sinh") || c === "sbd" || c.includes("họ và tên") || c.includes("họ tên"))) {
+          hIdx = i;
+          break;
+        }
+      }
+      if (hIdx === -1) return notify("Không tìm thấy dòng tiêu đề (Mã học sinh, Họ và tên, TX1, TX2...) trong file Excel!", "err");
+
+      const headers = aoa[hIdx].map((c) => String(c || "").trim().toLowerCase().replace(/\s+/g, " "));
+      const findCol = (preds) => headers.findIndex((h) => preds.some((p) => (typeof p === "string" ? h === p || h.includes(p) : p.test(h))));
+      const cId = findCol(["mã học sinh", "ma hoc sinh", "mã hs", "ma hs", "sbd"]);
+      const cName = findCol(["họ và tên", "ho va ten", "họ tên", "ho ten"]);
+      const cTx1 = findCol([/^tx\s*1$/]);
+      const cTx2 = findCol([/^tx\s*2$/]);
+      const cTx3 = findCol([/^tx\s*3$/]);
+      const cTx4 = findCol([/^tx\s*4$/]);
+      const cGk = findCol(["đđg gk", "ddg gk", "giữa kỳ", "giữa kì", /^gk$/]);
+      const cCk = findCol(["đđg ck", "ddg ck", "cuối kỳ", "cuối kì", /^ck$/]);
+
+      if (cId === -1 && cName === -1) return notify("File Excel cần có cột Mã học sinh (SBD) hoặc Họ và tên!", "err");
+
+      const nextDrafts = { ...drafts };
+      let matched = 0;
+      for (let i = hIdx + 1; i < aoa.length; i++) {
+        const row = aoa[i];
+        if (!row || row.every((c) => String(c || "").trim() === "")) continue;
+        const rawId = cId >= 0 ? String(row[cId] || "").trim().toUpperCase() : "";
+        const rawName = cName >= 0 ? String(row[cName] || "").trim().toLowerCase() : "";
+        const st = classStudents.find((s) =>
+          (rawId && (s.ma_hs === rawId || String(s.sbd || "").toUpperCase() === rawId)) ||
+          (rawName && s.ho_ten.trim().toLowerCase() === rawName)
+        );
+        if (!st) continue;
+        matched++;
+        const prev = nextDrafts[st.ma_hs] || { tx1: "", tx2: "", tx3: "", tx4: "", gk_manual: "", ck_manual: "" };
+        const pick = (col, fallback) => (col >= 0 ? String(row[col] ?? "").trim().replace(",", ".") : fallback);
+        const gkAuto = getAutoExamScore(st.ma_hs, gkExamId);
+        const ckAuto = getAutoExamScore(st.ma_hs, ckExamId);
+        nextDrafts[st.ma_hs] = {
+          tx1: pick(cTx1, prev.tx1),
+          tx2: pick(cTx2, prev.tx2),
+          tx3: pick(cTx3, prev.tx3),
+          tx4: pick(cTx4, prev.tx4),
+          gk_manual: gkAuto !== "" ? prev.gk_manual : pick(cGk, prev.gk_manual),
+          ck_manual: ckAuto !== "" ? prev.ck_manual : pick(cCk, prev.ck_manual)
+        };
+      }
+      if (!matched) return notify(`Không khớp được học sinh nào thuộc lớp ${activeClass} trong file Excel!`, "err");
+      setDrafts(nextDrafts);
+      await saveAll(nextDrafts);
+    } catch (err) {
+      notify("Lỗi đọc file Excel: " + err.message, "err");
+    }
+  };
+
+  return (
+    <div className="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-5 space-y-4">
+      {/* Admin Open/Close toggles for Student Viewing */}
+      {role === "ADMIN" && (
+        <div className="p-3.5 rounded-2xl bg-indigo-50/70 border border-indigo-200 flex flex-wrap items-center justify-between gap-3 no-print">
+          <div>
+            <div className="text-xs font-extrabold text-indigo-950">🔐 Đóng / Mở xem Điểm Môn Học (TX, ĐĐG gk, ĐĐG ck, ĐTB mhk) cho Học sinh & Phụ huynh</div>
+            <div className="text-[11px] text-indigo-700 mt-0.5">GVCN luôn vào nhập được điểm TX lớp mình; Học sinh chỉ thấy tab Điểm Môn Học khi Admin bật Mở.</div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {["HK1", "HK2"].map((k) => {
+              const isOpen = txSettings?.[k] === "MO";
+              return (
+                <button
+                  key={k}
+                  onClick={() => toggleTxOpen(k)}
+                  className={`px-3.5 py-2 rounded-full text-xs font-extrabold transition shadow-sm ${isOpen ? "bg-emerald-600 hover:bg-emerald-700 text-white" : "bg-rose-600 hover:bg-rose-700 text-white"}`}
+                >
+                  {k === "HK1" ? "Học kỳ I" : "Học kỳ II"}: {isOpen ? "🔓 ĐANG MỞ" : "🔒 ĐANG ĐÓNG"}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Controls */}
+      <div className="flex flex-wrap items-center justify-between gap-2 no-print">
+        <div className="flex flex-wrap items-center gap-2">
+          <select value={hk} onChange={(e) => setHk(e.target.value)} className="px-3 py-2 text-xs font-bold rounded-xl border border-indigo-300 bg-indigo-50 text-indigo-950">
+            <option value="HK1">HỌC KỲ I (tự lấy GK1 & CK1)</option>
+            <option value="HK2">HỌC KỲ II (tự lấy GK2 & CK2)</option>
+          </select>
+          {!fixedClass && (
+            <select value={activeClass} onChange={(e) => setSelectedClass(e.target.value)} className="px-3 py-2 text-xs font-bold rounded-xl border border-slate-200 bg-white">
+              {classes.map((c) => <option key={c} value={c}>Lớp {c}</option>)}
+            </select>
+          )}
+          <select value={selectedSubject} onChange={(e) => setSelectedSubject(e.target.value)} className="px-3 py-2 text-xs font-bold rounded-xl border border-sky-300 bg-sky-50 text-sky-950">
+            {subjectsList.map((m) => <option key={m} value={m}>Môn: {m}</option>)}
+          </select>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <button
+            onClick={() => saveAll()}
+            disabled={saving}
+            className={`px-4 py-2 text-xs font-extrabold rounded-xl shadow-sm transition ${dirty ? "bg-emerald-600 hover:bg-emerald-700 text-white ring-2 ring-emerald-300" : "bg-slate-900 hover:bg-slate-800 text-white"} disabled:opacity-60`}
+          >
+            {saving ? "Đang lưu..." : (dirty ? "💾 Lưu thay đổi *" : "💾 Lưu bảng điểm")}
+          </button>
+          <button onClick={() => downloadTxExcel(true)} className="px-3 py-2 text-xs font-bold rounded-xl bg-slate-100 text-slate-800 border border-slate-200 hover:bg-slate-200">
+            ⬇️ File mẫu Excel
+          </button>
+          <label className="cursor-pointer px-3.5 py-2 text-xs font-bold rounded-xl bg-sky-700 text-white hover:bg-sky-800">
+            ⬆️ Nhập Excel TX
+            <input type="file" accept=".xlsx,.xls" className="hidden" onChange={(e) => { handleImportTxExcel(e.target.files[0]); e.target.value = ""; }} />
+          </label>
+          <button onClick={() => downloadTxExcel(false)} className="px-3 py-2 text-xs font-bold rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100">
+            📊 Xuất Excel
+          </button>
+          <button onClick={() => window.print()} className="px-3 py-2 text-xs font-bold rounded-xl bg-slate-800 text-white hover:bg-slate-700">
+            🖨️ In A4
+          </button>
+          {role === "ADMIN" && (
+            <button onClick={clearClassSubjectTx} className="px-3 py-2 text-xs font-bold rounded-xl bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100">
+              🗑️ Xóa TX lớp/môn này
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Info Banner */}
+      <div className="p-2.5 rounded-xl bg-sky-50 border border-sky-200 text-[11px] text-sky-900 flex flex-wrap items-center justify-between gap-2 no-print">
+        <span>
+          🔗 <b>Tự động liên kết:</b> Điểm <b>ĐĐG gk</b> lấy tự động từ kỳ <b>{gkExamId}</b>, điểm <b>ĐĐG ck</b> lấy tự động từ kỳ <b>{ckExamId}</b>. Môn nào chưa có điểm từ kỳ thi chung sẽ hiện ô cho phép nhập tay trực tiếp.
+        </span>
+        <span className="font-semibold text-sky-700">Công thức TT22: (ΣTX + 2×GK + 3×CK) / (số TX + 5)</span>
+      </div>
+
+      {/* Official Table Header matching School Form */}
+      <div className="print-card space-y-2">
+        <div className="flex flex-wrap items-center justify-between border-b border-slate-200 pb-2 text-sm font-extrabold text-slate-900">
+          <span>LỚP: {activeClass || "—"}</span>
+          <span>Môn: {selectedSubject}</span>
+          <span>{hk === "HK1" ? "HỌC KỲ I" : "HỌC KỲ II"} ({schoolYear})</span>
+        </div>
+
+        <div className="overflow-x-auto touch-scroll">
+          <table className="w-full text-xs text-left border border-slate-300">
+            <thead className="bg-slate-900 text-white">
+              <tr>
+                <th className="p-2 text-center border border-slate-700 w-10">Số TT</th>
+                <th className="p-2 border border-slate-700 w-24">Mã học sinh</th>
+                <th className="p-2 border border-slate-700 min-w-[150px]">Họ và tên học sinh</th>
+                <th className="p-2 text-center border border-slate-700 w-24">Ngày sinh</th>
+                <th className="p-2 text-center border border-slate-700 w-16">TX1</th>
+                <th className="p-2 text-center border border-slate-700 w-16">TX2</th>
+                <th className="p-2 text-center border border-slate-700 w-16">TX3</th>
+                <th className="p-2 text-center border border-slate-700 w-16">TX4</th>
+                <th className="p-2 text-center border border-slate-700 bg-sky-900 w-20">ĐĐG gk</th>
+                <th className="p-2 text-center border border-slate-700 bg-indigo-900 w-20">ĐĐG ck</th>
+                <th className="p-2 text-center border border-slate-700 bg-emerald-900 w-20">ĐTB mhk</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-200">
+              {classStudents.map((st, idx) => {
+                const d = drafts[st.ma_hs] || { tx1: "", tx2: "", tx3: "", tx4: "", gk_manual: "", ck_manual: "" };
+                const gkAuto = getAutoExamScore(st.ma_hs, gkExamId);
+                const ckAuto = getAutoExamScore(st.ma_hs, ckExamId);
+                const gkEff = gkAuto !== "" ? gkAuto : d.gk_manual;
+                const ckEff = ckAuto !== "" ? ckAuto : d.ck_manual;
+                const dtb = calcDtbMhk(d.tx1, d.tx2, d.tx3, d.tx4, gkEff, ckEff);
+                return (
+                  <tr key={st.ma_hs} className="hover:bg-slate-50">
+                    <td className="p-1.5 text-center text-slate-500 border border-slate-200">{idx + 1}</td>
+                    <td className="p-1.5 font-bold text-sky-800 border border-slate-200">{st.sbd || st.ma_hs}</td>
+                    <td className="p-1.5 font-semibold text-slate-900 border border-slate-200">{st.ho_ten}</td>
+                    <td className="p-1.5 text-center text-slate-600 border border-slate-200">{st.ngay_sinh || ""}</td>
+                    {["tx1", "tx2", "tx3", "tx4"].map((f) => (
+                      <td key={f} className="p-1 text-center border border-slate-200">
+                        <input
+                          value={d[f]}
+                          onChange={(e) => updateCell(st.ma_hs, f, e.target.value)}
+                          placeholder="—"
+                          className="w-14 px-1 py-1 text-center font-semibold rounded border border-slate-200 focus:border-sky-500 focus:bg-sky-50/40 outline-none"
+                        />
+                      </td>
+                    ))}
+                    <td className="p-1 text-center border border-slate-200 bg-sky-50/40">
+                      {gkAuto !== "" ? (
+                        <div title={`Tự lấy từ kỳ ${gkExamId}`} className="inline-flex flex-col items-center">
+                          <span className="font-extrabold text-sky-900">{gkAuto}</span>
+                          <span className="text-[9px] text-sky-600 font-semibold no-print">{gkExamId}</span>
+                        </div>
+                      ) : (
+                        <input
+                          value={d.gk_manual}
+                          onChange={(e) => updateCell(st.ma_hs, "gk_manual", e.target.value)}
+                          placeholder="Nhập"
+                          className="w-14 px-1 py-1 text-center font-semibold text-sky-900 rounded border border-dashed border-sky-300 bg-white focus:border-sky-600 outline-none"
+                        />
+                      )}
+                    </td>
+                    <td className="p-1 text-center border border-slate-200 bg-indigo-50/40">
+                      {ckAuto !== "" ? (
+                        <div title={`Tự lấy từ kỳ ${ckExamId}`} className="inline-flex flex-col items-center">
+                          <span className="font-extrabold text-indigo-900">{ckAuto}</span>
+                          <span className="text-[9px] text-indigo-600 font-semibold no-print">{ckExamId}</span>
+                        </div>
+                      ) : (
+                        <input
+                          value={d.ck_manual}
+                          onChange={(e) => updateCell(st.ma_hs, "ck_manual", e.target.value)}
+                          placeholder="Nhập"
+                          className="w-14 px-1 py-1 text-center font-semibold text-indigo-900 rounded border border-dashed border-indigo-300 bg-white focus:border-indigo-600 outline-none"
+                        />
+                      )}
+                    </td>
+                    <td className="p-1.5 text-center font-extrabold text-emerald-800 bg-emerald-50/60 border border-slate-200">
+                      {dtb !== null ? dtb.toFixed(1) : "—"}
+                    </td>
+                  </tr>
+                );
+              })}
+              {!classStudents.length && (
+                <tr><td colSpan="11" className="p-8 text-center text-slate-400">Chưa có học sinh nào trong lớp này.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
   );
 }
 
