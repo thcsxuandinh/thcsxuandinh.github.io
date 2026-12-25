@@ -291,7 +291,7 @@ className={`px-4 py-2 rounded-xl text-xs font-bold border transition ${portalVie
 onClick={() => setPortalView("tx")}
 className={`px-4 py-2 rounded-xl text-xs font-bold border transition ${portalView === "tx" ? "bg-indigo-700 text-white border-indigo-700 shadow" : "bg-white text-slate-700 border-slate-200 hover:border-indigo-400"}`}
 >
-📚 Điểm Thường Xuyên & 8 Môn ({txOpenSems.map((s) => (s === "HK1" ? "HK I" : "HK II")).join(" & ")})
+📚 Điểm Thường Xuyên & 8 Môn ({txOpenSems.map((s) => (s === "HK1" ? "HK I" : s === "HK2" ? "HK II" : "Cả Năm")).join(", ")})
 </button>
 </div>
 )}
@@ -300,7 +300,9 @@ className={`px-4 py-2 rounded-xl text-xs font-bold border transition ${portalVie
 <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
 <div>
 <p className="text-xs font-bold uppercase text-indigo-700">{data.config.school_name} • Năm học {data.config.school_year}</p>
-<h2 className="text-lg sm:text-xl font-extrabold text-slate-900 mt-1">ĐIỂM THƯỜNG XUYÊN & ĐTB 8 MÔN — {txSem === "HK1" ? "HỌC KỲ I" : "HỌC KỲ II"}</h2>
+<h2 className="text-lg sm:text-xl font-extrabold text-slate-900 mt-1">
+{txSem === "CN" ? "TỔNG KẾT ĐTB CẢ NĂM (8 MÔN)" : `ĐIỂM THƯỜNG XUYÊN & ĐTB 8 MÔN — ${txSem === "HK1" ? "HỌC KỲ I" : "HỌC KỲ II"}`}
+</h2>
 <p className="text-xs text-slate-500 mt-1">
 Học sinh: <b>{data.user.ho_ten}</b> • SBD: <b>{data.user.sbd || data.user.ma_hs}</b> • Lớp: <b>{data.user.lop}</b>
 </p>
@@ -312,7 +314,7 @@ key={hk}
 onClick={() => setTxSem(hk)}
 className={`px-3 py-1.5 rounded-lg text-xs font-bold border ${txSem === hk ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-700 border-slate-200"}`}
 >
-{hk === "HK1" ? "Học Kỳ I" : "Học Kỳ II"}
+{hk === "HK1" ? "Học Kỳ I" : hk === "HK2" ? "Học Kỳ II" : "🏆 Cả Năm"}
 </button>
 ))}
 <button onClick={() => window.print()} className="px-3.5 py-1.5 text-xs font-bold rounded-lg bg-slate-900 text-white hover:bg-slate-700">
@@ -323,14 +325,38 @@ className={`px-3 py-1.5 rounded-lg text-xs font-bold border ${txSem === hk ? "bg
 <div className="grid grid-cols-2 gap-3">
 <div className="p-3.5 rounded-2xl bg-indigo-50 border border-indigo-100 text-center">
 <div className="text-2xl font-extrabold text-indigo-800">{txDtbs.length}/{txRowsForSem.length}</div>
-<div className="text-xs text-indigo-700 font-medium mt-0.5">Môn đã có ĐTB ({txSem === "HK1" ? "HK I" : "HK II"})</div>
+<div className="text-xs text-indigo-700 font-medium mt-0.5">Môn đã có ĐTB ({txSem === "HK1" ? "HK I" : txSem === "HK2" ? "HK II" : "Cả Năm"})</div>
 </div>
 <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-center">
 <div className="text-2xl font-extrabold text-emerald-800">{txOverallAvg}</div>
-<div className="text-xs text-emerald-700 font-medium mt-0.5">ĐTB chung các môn ({txSem === "HK1" ? "HK I" : "HK II"})</div>
+<div className="text-xs text-emerald-700 font-medium mt-0.5">ĐTB chung các môn ({txSem === "HK1" ? "HK I" : txSem === "HK2" ? "HK II" : "Cả Năm"})</div>
 </div>
 </div>
 <div className="overflow-x-auto touch-scroll">
+{txSem === "CN" ? (
+<table className="w-full text-xs sm:text-sm text-left border border-slate-200 rounded-xl overflow-hidden">
+<thead className="bg-slate-900 text-white text-[11px] uppercase">
+<tr>
+<th className="p-2.5 text-center w-12">STT</th>
+<th className="p-2.5">Môn học</th>
+<th className="p-2.5 text-center bg-sky-900">ĐTB HK I</th>
+<th className="p-2.5 text-center bg-indigo-900">ĐTB HK II</th>
+<th className="p-2.5 text-center bg-emerald-900">ĐTB Cả Năm</th>
+</tr>
+</thead>
+<tbody className="divide-y divide-slate-100">
+{txRowsForSem.map((r, idx) => (
+<tr key={r.mon_hoc} className="hover:bg-slate-50">
+<td className="p-2.5 text-center text-slate-500">{idx + 1}</td>
+<td className="p-2.5 font-bold text-slate-900">{r.mon_hoc}</td>
+<td className="p-2.5 text-center font-semibold text-sky-800 bg-sky-50/40">{r.dtb_hk1 != null ? Number(r.dtb_hk1).toFixed(1) : "—"}</td>
+<td className="p-2.5 text-center font-semibold text-indigo-800 bg-indigo-50/40">{r.dtb_hk2 != null ? Number(r.dtb_hk2).toFixed(1) : "—"}</td>
+<td className="p-2.5 text-center font-extrabold text-emerald-800 bg-emerald-50/60">{r.dtb != null ? Number(r.dtb).toFixed(1) : "—"}</td>
+</tr>
+))}
+</tbody>
+</table>
+) : (
 <table className="w-full text-xs sm:text-sm text-left border border-slate-200 rounded-xl overflow-hidden">
 <thead className="bg-slate-900 text-white text-[11px] uppercase">
 <tr>
@@ -364,9 +390,12 @@ className={`px-3 py-1.5 rounded-lg text-xs font-bold border ${txSem === hk ? "bg
 )}
 </tbody>
 </table>
+)}
 </div>
 <p className="text-[11px] text-slate-500">
-* ĐTB mhk tính theo Thông tư 22: (Tổng điểm TX + 2 × ĐĐG gk + 3 × ĐĐG ck) / (Số điểm TX + 5), làm tròn 1 chữ số thập phân.
+{txSem === "CN"
+? "* ĐTB Cả Năm tính theo Thông tư 22: (ĐTB HK I + 2 × ĐTB HK II) / 3, làm tròn 1 chữ số thập phân."
+: "* ĐTB mhk tính theo Thông tư 22: (Tổng điểm TX + 2 × ĐĐG gk + 3 × ĐĐG ck) / (Số điểm TX + 5), làm tròn 1 chữ số thập phân."}
 </p>
 </div>
 ) : (
@@ -572,6 +601,7 @@ const [data, setData] = useState(null);
 const [examId, setExamId] = useState("CK1");
 const [gvTab, setGvTab] = useState("exams");
 const [showPwd, setShowPwd] = useState(false);
+const [showQr, setShowQr] = useState(false);
 const [dismissPwdWarn, setDismissPwdWarn] = useState(false);
 const load = async () => {
 const res = await api("/api/gvcn/portal", {}, token);
@@ -627,6 +657,7 @@ return (
 </div>
 </div>
 <div className="flex items-center gap-2">
+<button onClick={() => setShowQr(true)} className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white/10 hover:bg-white/20">📱 Mã QR</button>
 <button onClick={() => setShowPwd(true)} className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white/10 hover:bg-white/20">🔑 Đổi mật khẩu</button>
 <button onClick={onLogout} className="px-3 py-1.5 text-xs font-bold rounded-lg bg-rose-600 hover:bg-rose-700">Đăng xuất</button>
 </div>
@@ -770,6 +801,7 @@ return (
 )}
 </main>
 {showPwd && <ChangePasswordModal token={token} onClose={() => { setShowPwd(false); load(); }} notify={notify} />}
+{showQr && <QrCodeModal schoolName={data.config.school_name} onClose={() => setShowQr(false)} notify={notify} />}
 </div>
 );
 }
@@ -783,6 +815,7 @@ const [showAddGvcn, setShowAddGvcn] = useState(false);
 const [noticeText, setNoticeText] = useState("");
 const [noticeInit, setNoticeInit] = useState(false);
 const [showAdminPwd, setShowAdminPwd] = useState(false);
+const [showAdminQr, setShowAdminQr] = useState(false);
 const [editScoreTarget, setEditScoreTarget] = useState(null);
 const [resetPwdStudent, setResetPwdStudent] = useState(null);
 const [resetPwdGvcn, setResetPwdGvcn] = useState(null);
@@ -1115,6 +1148,9 @@ return (
 <a href={data.config.spreadsheet_url} target="_blank" rel="noreferrer" className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600/20 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-600/30">
 📗 Mở Google Sheet
 </a>
+<button onClick={() => setShowAdminQr(true)} className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-sky-500/20 text-sky-200 border border-sky-400/30 hover:bg-sky-500/30">
+📱 Mã QR
+</button>
 <button onClick={() => setShowAdminPwd(true)} className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white/10 hover:bg-white/20 text-white">
 🔑 Đổi mật khẩu
 </button>
@@ -1155,20 +1191,21 @@ className={`px-4 py-2.5 rounded-xl text-xs font-bold transition ${tab === id ? "
 ✏️ Nhập điểm TX (8 môn)
 </button>
 </div>
-<div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+<div className="grid grid-cols-1 md:grid-cols-3 gap-3">
 {[
-{ hk: "HK1", title: "Điểm Thường Xuyên — Học Kỳ I", desc: "Tự liên kết ĐĐG gk (GK1) & ĐĐG ck (CK1)" },
-{ hk: "HK2", title: "Điểm Thường Xuyên — Học Kỳ II", desc: "Tự liên kết ĐĐG gk (GK2) & ĐĐG ck (CK2)" }
+{ hk: "HK1", title: "Điểm Thường Xuyên — Học Kỳ I", desc: "Tự liên kết ĐĐG gk (GK1) & ĐĐG ck (CK1)", canClear: true },
+{ hk: "HK2", title: "Điểm Thường Xuyên — Học Kỳ II", desc: "Tự liên kết ĐĐG gk (GK2) & ĐĐG ck (CK2)", canClear: true },
+{ hk: "CN", title: "Tổng kết ĐTB Cả Năm (8 Môn)", desc: "Tự tính TT22: (HK1 + 2×HK2) / 3", canClear: false }
 ].map((item) => {
 const isOpen = data.tx_settings?.[item.hk] === "MO";
-const txCnt = (data.tx_scores || []).filter((t) => t.hoc_ky === item.hk).length;
+const txCnt = item.canClear ? (data.tx_scores || []).filter((t) => t.hoc_ky === item.hk).length : null;
 return (
 <div key={item.hk} className={`bg-white rounded-2xl p-4 border shadow-sm flex flex-wrap items-center justify-between gap-3 ${isOpen ? "border-emerald-300" : "border-slate-200"}`}>
 <div>
 <div className="flex items-center gap-1.5">
-<span className="text-xs font-bold px-2 py-0.5 rounded bg-indigo-900 text-white">{item.hk}</span>
+<span className={`text-xs font-bold px-2 py-0.5 rounded text-white ${item.hk === "CN" ? "bg-emerald-800" : "bg-indigo-900"}`}>{item.hk}</span>
 <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800">8 Môn</span>
-<span className="text-[11px] text-slate-400">• {txCnt} bản ghi TX</span>
+{txCnt !== null && <span className="text-[11px] text-slate-400">• {txCnt} bản ghi</span>}
 </div>
 <h3 className="font-bold text-slate-900 text-sm mt-1">{item.title}</h3>
 <p className="text-[11px] text-slate-500">{item.desc}</p>
@@ -1184,6 +1221,7 @@ className={`px-3.5 py-2 rounded-full text-xs font-extrabold transition shadow-sm
 >
 {isOpen ? "🔓 ĐANG MỞ" : "🔒 ĐANG ĐÓNG"}
 </button>
+{item.canClear && (
 <button
 onClick={async () => {
 if (!window.confirm(`Xóa toàn bộ điểm Thường xuyên ${item.hk === "HK1" ? "Học kỳ I" : "Học kỳ II"} của tất cả các lớp?`)) return;
@@ -1195,6 +1233,7 @@ className="px-2.5 py-2 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 bor
 >
 🗑️
 </button>
+)}
 </div>
 </div>
 );
@@ -1643,6 +1682,7 @@ className="w-full py-2.5 text-xs font-bold rounded-xl bg-red-700 text-white hove
 {resetPwdStudent && <ResetPasswordModal token={token} title={`🔑 Reset mật khẩu HS — ${resetPwdStudent.ho_ten}`} endpoint={`/api/admin/students/${resetPwdStudent.ma_hs}/reset-password`} onClose={() => setResetPwdStudent(null)} onDone={(pwd) => { setResetPwdStudent(null); notify(`🔑 Đã reset mật khẩu của ${resetPwdStudent.ho_ten} thành "${pwd}"!`); load(); }} />}
 {resetPwdGvcn && <ResetPasswordModal token={token} title={`🔑 Reset mật khẩu GVCN — ${resetPwdGvcn.ho_ten}`} endpoint={`/api/admin/gvcn/${resetPwdGvcn.ma_gv}/reset-password`} onClose={() => setResetPwdGvcn(null)} onDone={(pwd) => { setResetPwdGvcn(null); notify(`🔑 Đã reset mật khẩu của ${resetPwdGvcn.ho_ten} thành "${pwd}"!`); load(); }} />}
 {showAdminPwd && <ChangePasswordModal token={token} onClose={() => setShowAdminPwd(false)} notify={notify} />}
+{showAdminQr && <QrCodeModal schoolName={data.config.school_name} onClose={() => setShowAdminQr(false)} notify={notify} />}
 </div>
 );
 }
@@ -2498,6 +2538,45 @@ notify(res.data?.error || "Lỗi nhập Excel điểm TX", "err");
 notify("Lỗi đọc file Excel: " + err.message, "err");
 }
 };
+const getTxRecForHk = (targetHk, maHs, mon) => (txScores || []).find((t) => t.hoc_ky === targetHk && t.ma_hs === maHs && t.mon_hoc === mon) || {};
+const computeDtbForHk = (targetHk, maHs, mon) => {
+const rec = getTxRecForHk(targetHk, maHs, mon);
+const man = String(rec.dtb_manual || "").trim().replace(",", ".");
+if (man !== "" && !isNaN(parseFloat(man))) return Math.round(parseFloat(man) * 10) / 10;
+const gkCode = targetHk === "HK1" ? "GK1" : "GK2";
+const ckCode = targetHk === "HK1" ? "CK1" : "CK2";
+const gkAuto = getAutoExamScore(maHs, gkCode, mon);
+const ckAuto = getAutoExamScore(maHs, ckCode, mon);
+const gkEff = gkAuto !== "" ? gkAuto : (rec.gk_manual || "");
+const ckEff = ckAuto !== "" ? ckAuto : (rec.ck_manual || "");
+return calcDtbMhk(rec.tx1, rec.tx2, rec.tx3, rec.tx4, gkEff, ckEff);
+};
+const computeFullYearDtb = (maHs, mon) => {
+const d1 = computeDtbForHk("HK1", maHs, mon);
+const d2 = computeDtbForHk("HK2", maHs, mon);
+if (d1 === null || d2 === null) return { hk1: d1, hk2: d2, cn: null };
+return { hk1: d1, hk2: d2, cn: Math.round(((d1 + 2 * d2) / 3) * 10) / 10 };
+};
+const downloadFullYearExcel = () => {
+if (!activeClass) return notify("Chưa có lớp học sinh nào!", "err");
+const wb = XLSX.utils.book_new();
+const aoa = [
+[`BẢNG TỔNG KẾT ĐTB CẢ NĂM (8 MÔN) — LỚP ${activeClass} — NĂM HỌC ${schoolYear}`],
+["Công thức TT22: ĐTB Cả Năm = (ĐTB HK1 + 2 × ĐTB HK2) / 3"],
+["Số TT", "Mã học sinh", "Họ và tên học sinh", "Ngày sinh", ...subjectsList, "ĐTB Cả năm"]
+];
+classStudents.forEach((st, idx) => {
+const cns = subjectsList.map((m) => computeFullYearDtb(st.ma_hs, m).cn);
+const valid = cns.filter((v) => v !== null);
+const avg = valid.length ? Math.round((valid.reduce((a, b) => a + b, 0) / valid.length) * 100) / 100 : "";
+aoa.push([idx + 1, st.sbd || st.ma_hs, st.ho_ten, st.ngay_sinh || "", ...cns.map((v) => (v !== null ? v : "")), avg]);
+});
+const ws = XLSX.utils.aoa_to_sheet(aoa);
+ws["!cols"] = [{ wch: 7 }, { wch: 13 }, { wch: 24 }, { wch: 12 }, ...subjectsList.map(() => ({ wch: 11 })), { wch: 12 }];
+XLSX.utils.book_append_sheet(wb, ws, "TongKet_CaNam");
+XLSX.writeFile(wb, `TongKet_CaNam_8Mon_${activeClass}.xlsx`);
+notify(`📊 Đã xuất Excel Tổng kết Cả Năm lớp ${activeClass}!`);
+};
 return (
 <div className="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-5 space-y-4">
 {/* Admin Open/Close toggles for Student Viewing */}
@@ -2508,7 +2587,7 @@ return (
 <div className="text-[11px] text-indigo-700 mt-0.5">GVCN & Admin luôn nhập/sửa được đủ 8 môn; Học sinh chỉ thấy mục Điểm Thường Xuyên khi Admin bật Mở.</div>
 </div>
 <div className="flex flex-wrap gap-2">
-{["HK1", "HK2"].map((k) => {
+{["HK1", "HK2", "CN"].map((k) => {
 const isOpen = txSettings?.[k] === "MO";
 return (
 <button
@@ -2516,7 +2595,7 @@ key={k}
 onClick={() => toggleTxOpen(k)}
 className={`px-3.5 py-2 rounded-full text-xs font-extrabold transition shadow-sm ${isOpen ? "bg-emerald-600 hover:bg-emerald-700 text-white" : "bg-rose-600 hover:bg-rose-700 text-white"}`}
 >
-{k === "HK1" ? "Học kỳ I" : "Học kỳ II"}: {isOpen ? "🔓 ĐANG MỞ" : "🔒 ĐANG ĐÓNG"}
+{k === "HK1" ? "Học kỳ I" : k === "HK2" ? "Học kỳ II" : "Cả Năm"}: {isOpen ? "🔓 ĐANG MỞ" : "🔒 ĐANG ĐÓNG"}
 </button>
 );
 })}
@@ -2530,7 +2609,7 @@ className={`px-3.5 py-2 rounded-full text-xs font-extrabold transition shadow-sm
 onClick={() => setViewMode("single")}
 className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition ${viewMode === "single" ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-700 border-slate-200 hover:border-sky-400"}`}
 >
-📝 Chi tiết từng môn (TX1–TX4, GK, CK, ĐTB)
+📝 Chi tiết từng môn
 </button>
 <button
 onClick={() => setViewMode("summary8")}
@@ -2538,21 +2617,31 @@ className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition ${viewMod
 >
 📋 Tổng hợp ĐTB 8 Môn
 </button>
+<button
+onClick={() => setViewMode("fullYear")}
+className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition ${viewMode === "fullYear" ? "bg-emerald-700 text-white border-emerald-700" : "bg-white text-slate-700 border-slate-200 hover:border-emerald-400"}`}
+>
+🏆 Tổng kết Cả Năm (8 Môn)
+</button>
 </div>
+{viewMode !== "fullYear" && (
 <button
 onClick={() => setEditMode(!editMode)}
 className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition ${editMode ? "bg-amber-100 text-amber-900 border-amber-300" : "bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200"}`}
 >
 {editMode ? "✏️ Đang bật Chế độ sửa" : "👁️ Chế độ chỉ xem (Bấm để sửa)"}
 </button>
+)}
 </div>
 {/* Controls */}
 <div className="flex flex-wrap items-center justify-between gap-2 no-print">
 <div className="flex flex-wrap items-center gap-2">
+{viewMode !== "fullYear" && (
 <select value={hk} onChange={(e) => setHk(e.target.value)} className="px-3 py-2 text-xs font-bold rounded-xl border border-indigo-300 bg-indigo-50 text-indigo-950">
 <option value="HK1">HỌC KỲ I (tự lấy GK1 & CK1)</option>
 <option value="HK2">HỌC KỲ II (tự lấy GK2 & CK2)</option>
 </select>
+)}
 {!fixedClass && (
 <select value={activeClass} onChange={(e) => setSelectedClass(e.target.value)} className="px-3 py-2 text-xs font-bold rounded-xl border border-slate-200 bg-white">
 {classes.map((c) => <option key={c} value={c}>Lớp {c}</option>)}
@@ -2565,6 +2654,17 @@ className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition ${editMod
 )}
 </div>
 <div className="flex flex-wrap gap-2">
+{viewMode === "fullYear" ? (
+<>
+<button onClick={downloadFullYearExcel} className="px-3.5 py-2 text-xs font-bold rounded-xl bg-emerald-600 text-white hover:bg-emerald-700">
+📊 Xuất Excel Cả Năm
+</button>
+<button onClick={() => window.print()} className="px-3 py-2 text-xs font-bold rounded-xl bg-slate-800 text-white hover:bg-slate-700">
+🖨️ In A4
+</button>
+</>
+) : (
+<>
 {editMode && (
 <button
 onClick={() => saveAll()}
@@ -2592,17 +2692,74 @@ className={`px-4 py-2 text-xs font-extrabold rounded-xl shadow-sm transition ${d
 🗑️ Xóa TX môn này
 </button>
 )}
+</>
+)}
 </div>
 </div>
 {/* Info Banner */}
 <div className="p-2.5 rounded-xl bg-sky-50 border border-sky-200 text-[11px] text-sky-900 flex flex-wrap items-center justify-between gap-2 no-print">
 <span>
-🔗 <b>Nhập nhanh 8 môn:</b> Tải <b>File mẫu Excel 8 môn</b> (gồm 8 sheet cho 8 môn) hoặc up file 1 môn / bảng tổng hợp 8 môn ĐTB đều được. Điểm <b>ĐĐG gk / ck</b> tự lấy từ <b>{gkExamId} / {ckExamId}</b>.
+{viewMode === "fullYear"
+? "🏆 Tổng kết Cả Năm tự tính theo Thông tư 22: ĐTB Cả Năm = (ĐTB HK I + 2 × ĐTB HK II) / 3 (hiển thị khi đã có đủ ĐTB HK I và HK II)."
+: <>🔗 <b>Nhập nhanh 8 môn:</b> Tải <b>File mẫu Excel 8 môn</b> (gồm 8 sheet cho 8 môn) hoặc up file 1 môn / bảng tổng hợp 8 môn ĐTB đều được. Điểm <b>ĐĐG gk / ck</b> tự lấy từ <b>{gkExamId} / {ckExamId}</b>.</>}
 </span>
 <span className="font-semibold text-sky-700">ĐTB mhk tự tính TT22 hoặc sửa trực tiếp</span>
 </div>
-{/* MODE 1: SUMMARY 8 SUBJECTS */}
-{viewMode === "summary8" ? (
+{/* MODE 0: FULL YEAR 8 SUBJECTS */}
+{viewMode === "fullYear" ? (
+<div className="print-card space-y-2">
+<div className="flex flex-wrap items-center justify-between border-b border-slate-200 pb-2 text-sm font-extrabold text-slate-900">
+<span>LỚP: {activeClass || "—"}</span>
+<span>BẢNG TỔNG KẾT ĐTB CẢ NĂM (8 MÔN)</span>
+<span>NĂM HỌC {schoolYear}</span>
+</div>
+<div className="overflow-x-auto touch-scroll">
+<table className="w-full text-xs text-left border border-slate-300">
+<thead className="bg-slate-900 text-white">
+<tr>
+<th className="p-2 text-center border border-slate-700 w-10">TT</th>
+<th className="p-2 border border-slate-700 w-20">Mã HS</th>
+<th className="p-2 border border-slate-700 min-w-[140px]">Họ và tên</th>
+{subjectsList.map((m) => (
+<th key={m} className="p-2 text-center border border-slate-700">{m}</th>
+))}
+<th className="p-2 text-center border border-slate-700 bg-emerald-900 w-20">ĐTB Cả năm</th>
+</tr>
+</thead>
+<tbody className="divide-y divide-slate-200">
+{classStudents.map((st, idx) => {
+const resList = subjectsList.map((m) => computeFullYearDtb(st.ma_hs, m));
+const valid = resList.map((r) => r.cn).filter((v) => v !== null);
+const overall = valid.length ? (valid.reduce((a, b) => a + b, 0) / valid.length).toFixed(2) : "—";
+return (
+<tr key={st.ma_hs} className="hover:bg-slate-50">
+<td className="p-1.5 text-center text-slate-500 border border-slate-200">{idx + 1}</td>
+<td className="p-1.5 font-bold text-sky-800 border border-slate-200">{st.sbd || st.ma_hs}</td>
+<td className="p-1.5 font-semibold text-slate-900 border border-slate-200">{st.ho_ten}</td>
+{resList.map((r, mi) => (
+<td
+key={subjectsList[mi]}
+title={`HK1: ${r.hk1 !== null ? r.hk1.toFixed(1) : "—"} | HK2: ${r.hk2 !== null ? r.hk2.toFixed(1) : "—"}`}
+className="p-1.5 text-center border border-slate-200"
+>
+<div className="font-extrabold text-slate-900">{r.cn !== null ? r.cn.toFixed(1) : "—"}</div>
+<div className="text-[9px] text-slate-400 no-print">
+{r.hk1 !== null ? r.hk1.toFixed(1) : "—"} / {r.hk2 !== null ? r.hk2.toFixed(1) : "—"}
+</div>
+</td>
+))}
+<td className="p-1.5 text-center font-extrabold text-emerald-800 bg-emerald-50/60 border border-slate-200">{overall}</td>
+</tr>
+);
+})}
+{!classStudents.length && (
+<tr><td colSpan={4 + subjectsList.length} className="p-8 text-center text-slate-400">Chưa có học sinh nào trong lớp này.</td></tr>
+)}
+</tbody>
+</table>
+</div>
+</div>
+) : viewMode === "summary8" ? (
 <div className="print-card space-y-2">
 <div className="flex flex-wrap items-center justify-between border-b border-slate-200 pb-2 text-sm font-extrabold text-slate-900">
 <span>LỚP: {activeClass || "—"}</span>
@@ -2790,6 +2947,33 @@ className="w-14 px-1 py-1 text-center font-extrabold text-emerald-900 rounded bo
 </div>
 )}
 </div>
+);
+}
+function QrCodeModal({ schoolName, onClose, notify }) {
+const siteUrl = window.location.origin + window.location.pathname;
+const qrImgUrl = `https://api.qrserver.com/v1/create-qr-code/?size=280x280&margin=12&data=${encodeURIComponent(siteUrl)}`;
+const copyLink = () => {
+if (navigator.clipboard) {
+navigator.clipboard.writeText(siteUrl);
+notify("📋 Đã copy đường link trang xem điểm!");
+}
+};
+return (
+<Modal title="📱 Mã QR truy cập nhanh (Gửi Zalo / In bảng tin)" onClose={onClose}>
+<div className="print-card text-center space-y-3 py-2">
+<p className="text-xs font-extrabold uppercase text-sky-800">{schoolName}</p>
+<div className="inline-block p-3 bg-white rounded-2xl border-2 border-slate-200 shadow-sm">
+<img src={qrImgUrl} alt="QR Code" className="w-56 h-56 mx-auto" />
+</div>
+<p className="text-xs font-bold text-slate-800 break-all">{siteUrl}</p>
+<p className="text-[11px] text-slate-500">Phụ huynh & Học sinh quét mã QR bằng camera điện thoại hoặc Zalo để mở trang xem điểm ngay.</p>
+</div>
+<div className="flex flex-wrap justify-end gap-2 pt-2 no-print">
+<button onClick={copyLink} className="px-3.5 py-2 text-xs font-bold rounded-lg bg-slate-100 text-slate-800 hover:bg-slate-200">📋 Copy link</button>
+<a href={qrImgUrl} target="_blank" rel="noreferrer" className="px-3.5 py-2 text-xs font-bold rounded-lg bg-sky-700 text-white hover:bg-sky-800">⬇️ Mở ảnh QR</a>
+<button onClick={() => window.print()} className="px-3.5 py-2 text-xs font-bold rounded-lg bg-slate-900 text-white hover:bg-slate-700">🖨️ In phiếu QR</button>
+</div>
+</Modal>
 );
 }
 ReactDOM.createRoot(document.getElementById("root")).render(<App />);
