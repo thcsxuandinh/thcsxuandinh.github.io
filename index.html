@@ -210,8 +210,9 @@ function StudentPortal({ token, user, onLogout, notify }) {
 
   if (!data) return <div className="p-12 text-center text-slate-400">Đang tải bảng điểm cá nhân...</div>;
 
-  const activeExam = data.exams.find((e) => e.ma_ky_thi === examId) || data.exams[0];
-  const isOpen = activeExam?.trang_thai_mo === "MO";
+  const openExams = data.exams.filter((e) => e.trang_thai_mo === "MO");
+  const activeExam = openExams.find((e) => e.ma_ky_thi === examId) || openExams[openExams.length - 1] || null;
+  const isOpen = !!activeExam;
   const subjects = getExamSubjects(activeExam);
   const ranking = isOpen ? data.rankings?.[activeExam.ma_ky_thi] : null;
   const khoiLabel = data.khoi ? `Khối ${data.khoi}` : "Khối";
@@ -222,8 +223,6 @@ function StudentPortal({ token, user, onLogout, notify }) {
         return { mon_hoc: sub, diem: found?.diem ?? "" };
       })
     : [];
-
-  const rankBadge = classifyAvg(ranking?.avg ?? null);
 
   return (
     <div className="min-h-screen pb-10">
@@ -251,34 +250,31 @@ function StudentPortal({ token, user, onLogout, notify }) {
           <span className="text-sky-700">Ngày sinh: <b>{data.user.ngay_sinh || "—"}</b> • Giới tính: <b>{data.user.gioi_tinh || "—"}</b></span>
         </div>
 
-        <div className="flex flex-wrap gap-2 no-print">
-          {data.exams.map((ex) => {
-            const active = ex.ma_ky_thi === activeExam?.ma_ky_thi;
-            const open = ex.trang_thai_mo === "MO";
-            return (
-              <button
-                key={ex.ma_ky_thi}
-                onClick={() => setExamId(ex.ma_ky_thi)}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 ${
-                  active ? "bg-slate-900 text-white border-slate-900 shadow" : "bg-white text-slate-700 border-slate-200 hover:border-sky-400"
-                }`}
-              >
-                <span>{open ? "🔓" : "🔒"}</span>
-                <span>{ex.ten_ky_thi}</span>
-                <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${open ? "bg-emerald-500/20 text-emerald-400" : "bg-rose-500/20 text-rose-400"}`}>
-                  {open ? "Mở" : "Đóng"}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+        {openExams.length > 0 && (
+          <div className="flex flex-wrap gap-2 no-print">
+            {openExams.map((ex) => {
+              const active = ex.ma_ky_thi === activeExam?.ma_ky_thi;
+              return (
+                <button
+                  key={ex.ma_ky_thi}
+                  onClick={() => setExamId(ex.ma_ky_thi)}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 ${
+                    active ? "bg-slate-900 text-white border-slate-900 shadow" : "bg-white text-slate-700 border-slate-200 hover:border-sky-400"
+                  }`}
+                >
+                  <span>📋</span>
+                  <span>{ex.ten_ky_thi}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {!isOpen ? (
           <div className="bg-white rounded-3xl border border-slate-200 p-10 text-center space-y-3 shadow-sm">
             <div className="text-5xl">🔒</div>
-            <h2 className="text-lg font-extrabold text-slate-900">Kỳ thi "{activeExam?.ten_ky_thi}" hiện đang ĐÓNG xem điểm</h2>
-            <p className="text-sm text-slate-600 max-w-md mx-auto">{activeExam?.thong_bao_khi_dong}</p>
-            <p className="text-xs text-slate-400">4 môn của kỳ thi: <b>{subjects.join(" • ")}</b></p>
+            <h2 className="text-lg font-extrabold text-slate-900">Hiện chưa có kỳ thi nào được mở công bố điểm</h2>
+            <p className="text-sm text-slate-600 max-w-md mx-auto">Nhà trường sẽ mở hiển thị ngay khi hoàn tất duyệt điểm. Phụ huynh và học sinh vui lòng quay lại sau.</p>
           </div>
         ) : (
           <div className="print-card bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
