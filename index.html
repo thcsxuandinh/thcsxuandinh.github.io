@@ -468,12 +468,14 @@ function GvcnPortal({ token, user, onLogout, notify }) {
 
   if (!data) return <div className="p-12 text-center text-slate-400">Đang tải bảng điểm lớp chủ nhiệm...</div>;
 
-  const activeExam = data.exams.find((e) => e.ma_ky_thi === examId) || data.exams[0];
+  const openExams = data.exams.filter((e) => e.trang_thai_mo === "MO");
+  const activeExam = openExams.find((e) => e.ma_ky_thi === examId) || openExams[openExams.length - 1] || null;
   const subjects = getExamSubjects(activeExam);
-  const examRankings = data.rankings?.[activeExam?.ma_ky_thi] || {};
+  const examRankings = activeExam ? (data.rankings?.[activeExam.ma_ky_thi] || {}) : {};
   const khoiLabel = data.khoi ? `Khối ${data.khoi}` : "Khối";
 
   const getScore = (ma_hs, mon) => {
+    if (!activeExam) return "";
     const found = data.scores.find((s) => s.ma_hs === ma_hs && s.ma_ky_thi === activeExam.ma_ky_thi && s.mon_hoc === mon);
     return found ? found.diem : "";
   };
@@ -483,6 +485,7 @@ function GvcnPortal({ token, user, onLogout, notify }) {
   const excellentCount = rankedList.filter((r) => (r.avg || 0) >= 8.0).length;
 
   const exportClassExcel = () => {
+    if (!activeExam) return;
     const headerRow = ["STT", "SBD", "Họ tên", "Ngày sinh", "Giới tính", "Lớp học", ...subjects, "Tổng", "Hạng lớp", "Hạng khối"];
     const aoa = [headerRow];
     data.students.forEach((st, idx) => {
@@ -520,33 +523,41 @@ function GvcnPortal({ token, user, onLogout, notify }) {
       <main className="max-w-6xl mx-auto px-4 pt-6 space-y-5">
         <div className="p-3 rounded-2xl bg-purple-50 border border-purple-200 text-xs text-purple-900 flex flex-wrap items-center justify-between gap-2 no-print">
           <span>🔒 <b>Phạm vi GVCN:</b> Bạn đang xem dữ liệu của riêng lớp <b>{data.gvcn.lop}</b> ({data.students.length} học sinh). Không hiển thị điểm các lớp khác.</span>
-          <div className="flex gap-2">
-            <button onClick={exportClassExcel} className="px-3 py-1 rounded-lg bg-emerald-600 text-white font-bold">📊 Xuất Excel lớp {data.gvcn.lop}</button>
-            <button onClick={() => window.print()} className="px-3 py-1 rounded-lg bg-slate-900 text-white font-bold">🖨️ In bảng điểm A4</button>
+          {activeExam && (
+            <div className="flex gap-2">
+              <button onClick={exportClassExcel} className="px-3 py-1 rounded-lg bg-emerald-600 text-white font-bold">📊 Xuất Excel lớp {data.gvcn.lop}</button>
+              <button onClick={() => window.print()} className="px-3 py-1 rounded-lg bg-slate-900 text-white font-bold">🖨️ In bảng điểm A4</button>
+            </div>
+          )}
+        </div>
+
+        {openExams.length > 0 && (
+          <div className="flex flex-wrap gap-2 no-print">
+            {openExams.map((ex) => {
+              const active = ex.ma_ky_thi === activeExam?.ma_ky_thi;
+              return (
+                <button
+                  key={ex.ma_ky_thi}
+                  onClick={() => setExamId(ex.ma_ky_thi)}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 ${
+                    active ? "bg-purple-900 text-white border-purple-900 shadow" : "bg-white text-slate-700 border-slate-200 hover:border-purple-400"
+                  }`}
+                >
+                  <span>📋</span>
+                  <span>{ex.ten_ky_thi}</span>
+                </button>
+              );
+            })}
           </div>
-        </div>
+        )}
 
-        <div className="flex flex-wrap gap-2 no-print">
-          {data.exams.map((ex) => {
-            const active = ex.ma_ky_thi === activeExam?.ma_ky_thi;
-            const open = ex.trang_thai_mo === "MO";
-            return (
-              <button
-                key={ex.ma_ky_thi}
-                onClick={() => setExamId(ex.ma_ky_thi)}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 ${
-                  active ? "bg-purple-900 text-white border-purple-900 shadow" : "bg-white text-slate-700 border-slate-200 hover:border-purple-400"
-                }`}
-              >
-                <span>{ex.ten_ky_thi}</span>
-                <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${open ? "bg-emerald-500/20 text-emerald-400" : "bg-amber-500/20 text-amber-400"}`}>
-                  {open ? "PH: Mở" : "PH: Đóng"}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
+        {!activeExam ? (
+          <div className="bg-white rounded-3xl border border-slate-200 p-10 text-center space-y-3 shadow-sm">
+            <div className="text-5xl">🔒</div>
+            <h2 className="text-lg font-extrabold text-slate-900">Hiện chưa có kỳ thi nào được mở xem điểm</h2>
+            <p className="text-sm text-slate-600 max-w-md mx-auto">Nhà trường sẽ mở hiển thị ngay khi hoàn tất duyệt điểm.</p>
+          </div>
+        ) : (
         <div className="print-card bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-5">
           <div className="border-b border-slate-100 pb-3">
             <p className="text-xs font-bold uppercase text-purple-800">{data.config.school_name} • Năm học {activeExam?.nam_hoc}</p>
@@ -596,6 +607,7 @@ function GvcnPortal({ token, user, onLogout, notify }) {
             </table>
           </div>
         </div>
+        )}
       </main>
 
       {showPwd && <ChangePasswordModal token={token} onClose={() => setShowPwd(false)} notify={notify} />}
