@@ -789,6 +789,7 @@ const [resetPwdGvcn, setResetPwdGvcn] = useState(null);
 const [filterExam, setFilterExam] = useState("CK1");
 const [filterGrade, setFilterGrade] = useState("ALL");
 const [filterClass, setFilterClass] = useState("ALL");
+const [studentClassFilter, setStudentClassFilter] = useState("ALL");
 const [studentSearch, setStudentSearch] = useState("");
 const load = async () => {
 const res = await api("/api/admin/overview", {}, token);
@@ -884,8 +885,11 @@ XLSX.writeFile(wb, "Mau_TaiKhoan_GVCN_THCS_XuanDinh.xlsx");
 const exportStudentAccountsByClass = async () => {
 const res = await api("/api/admin/export-accounts", {}, token);
 if (!res.ok) return notify(res.data?.error || "Lỗi tải danh sách tài khoản", "err");
-const list = res.data.students || [];
-if (!list.length) return notify("Danh sách học sinh đang trống!", "err");
+let list = res.data.students || [];
+if (studentClassFilter !== "ALL") {
+list = list.filter((s) => String(s.lop || "").toUpperCase() === studentClassFilter.toUpperCase());
+}
+if (!list.length) return notify(studentClassFilter === "ALL" ? "Danh sách học sinh đang trống!" : `Lớp ${studentClassFilter} chưa có học sinh nào!`, "err");
 const siteUrl = window.location.origin + window.location.pathname;
 const wb = XLSX.utils.book_new();
 const byClass = {};
@@ -909,8 +913,13 @@ const ws = XLSX.utils.aoa_to_sheet(aoa);
 ws["!cols"] = [{ wch: 6 }, { wch: 12 }, { wch: 24 }, { wch: 13 }, { wch: 9 }, { wch: 20 }, { wch: 14 }];
 XLSX.utils.book_append_sheet(wb, ws, cls.replace(/[\\/?*[\]:]/g, "-").slice(0, 31));
 });
-XLSX.writeFile(wb, `TaiKhoan_HocSinh_TheoLop_${sortedClasses.length}Lop.xlsx`);
-notify(`📤 Đã xuất danh sách tài khoản ${list.length} HS chia thành ${sortedClasses.length} sheet theo từng lớp!`);
+const fname = studentClassFilter === "ALL"
+? `TaiKhoan_HocSinh_TheoLop_${sortedClasses.length}Lop.xlsx`
+: `TaiKhoan_HocSinh_Lop_${studentClassFilter}.xlsx`;
+XLSX.writeFile(wb, fname);
+notify(studentClassFilter === "ALL"
+? `📤 Đã xuất danh sách tài khoản ${list.length} HS chia thành ${sortedClasses.length} sheet theo từng lớp!`
+: `📤 Đã xuất danh sách tài khoản ${list.length} HS của riêng lớp ${studentClassFilter}!`);
 };
 const exportGvcnAccounts = async () => {
 const res = await api("/api/admin/export-accounts", {}, token);
@@ -952,6 +961,7 @@ if (filterClass !== "ALL" && st.lop !== filterClass) return false;
 return true;
 });
 const searchedStudents = data.students.filter((st) =>
+(studentClassFilter === "ALL" || st.lop === studentClassFilter) &&
 (st.sbd + " " + st.ma_hs + " " + st.ho_ten + " " + st.lop).toLowerCase().includes(studentSearch.toLowerCase())
 );
 const getScoreVal = (ma_hs, ma_kt, mon) => {
@@ -1464,9 +1474,19 @@ notify={notify}
 💡 <b>Tài khoản tự sinh theo họ tên viết liền không dấu</b> (VD: <code>donguyenlinhan</code>) và <b>Mật khẩu tự sinh 8 số theo Ngày sinh</b> (VD: <code>01/04/2013</code> → <code>01042013</code>). Chỉ cần up Excel gồm <b>STT, Họ tên, Ngày sinh</b> (kèm SBD, Lớp nếu có).
 </div>
 <div className="flex flex-wrap items-center justify-between gap-2">
-<input value={studentSearch} onChange={(e) => setStudentSearch(e.target.value)} placeholder="Tìm theo SBD, họ tên, lớp..." className="flex-1 min-w-[200px] px-3 py-2 text-xs rounded-xl border border-slate-200" />
+<div className="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
+<select value={studentClassFilter} onChange={(e) => setStudentClassFilter(e.target.value)} className="px-3 py-2 text-xs font-bold rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-900">
+<option value="ALL">Tất cả lớp (mỗi lớp 1 sheet)</option>
+{[...classes].sort((a, b) => a.localeCompare(b, "vi", { numeric: true })).map((c) => (
+<option key={c} value={c}>Riêng lớp {c}</option>
+))}
+</select>
+<input value={studentSearch} onChange={(e) => setStudentSearch(e.target.value)} placeholder="Tìm theo SBD, họ tên, lớp..." className="flex-1 min-w-[160px] px-3 py-2 text-xs rounded-xl border border-slate-200" />
+</div>
 <div className="flex flex-wrap gap-2">
-<button onClick={exportStudentAccountsByClass} className="px-3.5 py-2 text-xs font-bold rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm">📤 Xuất TK theo lớp (Excel)</button>
+<button onClick={exportStudentAccountsByClass} className="px-3.5 py-2 text-xs font-bold rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm">
+{studentClassFilter === "ALL" ? "📤 Xuất TK tất cả lớp (Excel)" : `📤 Xuất TK lớp ${studentClassFilter} (Excel)`}
+</button>
 <button onClick={downloadStudentTemplate} className="px-3 py-2 text-xs font-semibold rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200">⬇️ File mẫu HS</button>
 <label className="cursor-pointer px-3.5 py-2 text-xs font-bold rounded-xl bg-sky-700 text-white hover:bg-sky-800">
 ⬆️ Up file Excel HS
