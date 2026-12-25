@@ -34,6 +34,28 @@ String(name || "")
 .replace(/[\u0300-\u036f]/g, "")
 .replace(/[^a-zA-Z0-9]+/g, "")
 .toLowerCase();
+const formatDobCell = (raw) => {
+if (raw === null || raw === undefined || raw === "") return "";
+if (typeof raw === "number" && raw > 1000 && raw < 100000) {
+const d = new Date(Math.round((raw - 25569) * 86400 * 1000));
+if (!isNaN(d.getTime())) {
+const dd = String(d.getUTCDate()).padStart(2, "0");
+const mm = String(d.getUTCMonth() + 1).padStart(2, "0");
+return `${dd}/${mm}/${d.getUTCFullYear()}`;
+}
+}
+const s = String(raw).trim();
+let m = s.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})$/);
+if (m) return `${m[1].padStart(2, "0")}/${m[2].padStart(2, "0")}/${m[3]}`;
+m = s.match(/^(\d{4})[\/\-\.](\d{1,2})[\/\-\.](\d{1,2})$/);
+if (m) return `${m[3].padStart(2, "0")}/${m[2].padStart(2, "0")}/${m[1]}`;
+return s;
+};
+const dobToPassword8 = (raw) => {
+const formatted = formatDobCell(raw);
+const digits = formatted.replace(/\D/g, "");
+return digits.length === 8 ? digits : "123456";
+};
 const normalizeSubjectHeader = (h) => {
 const s = String(h || "").trim().toLowerCase().replace(/\s+/g, " ");
 if (s === "toán" || s === "toan" || s === "toán học") return "Toán";
@@ -767,24 +789,27 @@ if (keys.some((t) => lk.includes(t))) return row[k];
 }
 return "";
 };
+const hoTen = String(findVal(["họ tên", "ho ten", "họ và tên", "giáo viên", "giao vien", "tên"])).trim();
+const ngaySinh = formatDobCell(findVal(["ngày sinh", "ngay sinh", "sinh"]));
+const rawPwd = String(findVal(["mật khẩu", "mat khau", "pass"])).trim();
 return {
 ma_gv: String(findVal(["mã gv", "ma gv"])).trim(),
-ho_ten: String(findVal(["họ tên", "ho ten", "giáo viên", "giao vien", "tên"])).trim(),
+ho_ten: hoTen,
+ngay_sinh: ngaySinh,
 lop: String(findVal(["lớp", "lop"])).trim(),
-tai_khoan: String(findVal(["tài khoản", "tai khoan", "user"])).trim(),
-mat_khau: String(findVal(["mật khẩu", "mat khau", "pass"])).trim() || "123456",
-sdt: String(findVal(["sđt", "sdt", "điện thoại"])).trim()
+tai_khoan: String(findVal(["tài khoản", "tai khoan", "user"])).trim() || slugifyName(hoTen),
+mat_khau: rawPwd || dobToPassword8(ngaySinh)
 };
-}).filter((r) => r.ho_ten && r.lop);
+}).filter((r) => r.ho_ten);
 const res = await api("/api/admin/import-gvcn-excel", { method: "POST", body: JSON.stringify({ rows }) }, token);
-if (res.ok) { notify(`✅ Đã nhập ${res.data.imported_gvcns} tài khoản GVCN từ Excel!`); load(); }
+if (res.ok) { notify(`✅ Đã nhập ${res.data.imported_gvcns} tài khoản GVCN (MK mặc định 8 số ngày sinh)!`); load(); }
 else notify(res.data.error || "Lỗi nhập Excel GVCN", "err");
 };
 const downloadStudentTemplate = () => {
 const aoa = [
-["STT", "SBD", "Họ tên", "Ngày sinh", "Giới tính", "Lớp học", "Tài khoản", "Mật khẩu"],
-[1, "008006", "Nguyễn Văn An", "15/05/2013", "Nam", "8A12", "nguyenvanan", "123456"],
-[2, "009010", "Trần Thị Bình", "20/08/2012", "Nữ", "9A1", "tranthibinh", "123456"]
+["STT", "SBD", "Họ tên", "Ngày sinh", "Giới tính", "Lớp học"],
+[1, "008006", "Nguyễn Văn An", "15/05/2013", "Nam", "8A12"],
+[2, "009010", "Trần Thị Bình", "20/08/2012", "Nữ", "9A1"]
 ];
 const wb = XLSX.utils.book_new();
 XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), "DanhSachHocSinh");
@@ -792,9 +817,9 @@ XLSX.writeFile(wb, "Mau_TaiKhoan_HocSinh_THCS_XuanDinh.xlsx");
 };
 const downloadGvcnTemplate = () => {
 const aoa = [
-["STT", "Họ tên GVCN", "Lớp chủ nhiệm", "Tài khoản", "Mật khẩu"],
-[1, "Nguyễn Thị Hoa", "8A12", "nguyenthihoa", "123456"],
-[2, "Trần Thị Lan", "9A1", "tranthilan", "123456"]
+["STT", "Họ tên GVCN", "Ngày sinh", "Lớp chủ nhiệm"],
+[1, "Nguyễn Thị Hoa", "12/04/1986", "8A12"],
+[2, "Trần Thị Lan", "05/09/1988", "9A1"]
 ];
 const wb = XLSX.utils.book_new();
 XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), "DanhSachGVCN");
@@ -857,19 +882,23 @@ const norm = normalizeSubjectHeader(k);
 if (norm && String(v).trim() !== "") scores[norm] = String(v).trim();
 });
 }
+const hoTen = String(findVal(["họ tên", "ho ten", "họ và tên"])).trim();
+const ngaySinh = formatDobCell(findVal(["ngày sinh", "ngay sinh", "sinh"]));
+const rawPwd = String(findVal(["mật khẩu", "mat khau", "pass"])).trim();
 return {
-sbd: String(findVal(["sbd", "mã hs", "ma hs"])).trim(),
-ho_ten: String(findVal(["họ tên", "ho ten", "họ và tên"])).trim(),
-ngay_sinh: String(findVal(["ngày sinh", "ngay sinh"])).trim(),
+sbd: String(findVal(["sbd", "mã hs", "ma hs", "mã học sinh", "ma hoc sinh"])).trim(),
+ho_ten: hoTen,
+ngay_sinh: ngaySinh,
 gioi_tinh: String(findVal(["giới tính", "gioi tinh"])).trim(),
 lop: String(findVal(["lớp", "lop"])).trim(),
 ghi_chu: String(findVal(["ghi chú", "ghi chu"])).trim(),
-tai_khoan: String(findVal(["tài khoản", "tai khoan", "user"])).trim(),
-mat_khau: String(findVal(["mật khẩu", "mat khau"])).trim() || "123456",
+tai_khoan: String(findVal(["tài khoản", "tai khoan", "user"])).trim() || slugifyName(hoTen),
+mat_khau: rawPwd || dobToPassword8(ngaySinh),
 scores
 };
 }).filter((r) => {
-if (!r.sbd || !r.ho_ten) return false;
+if (!r.ho_ten) return false;
+if (!onlyStudents && !r.sbd) return false;
 if (!onlyStudents) {
 const g = (r.lop.match(/^(\d+)/) || [])[1] || "";
 if (targetGrade !== "ALL" && g && g !== targetGrade) {
@@ -1239,7 +1268,7 @@ notify={notify}
 {tab === "students" && (
 <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
 <div className="p-3.5 rounded-xl bg-sky-50 border border-sky-200 text-xs text-sky-900">
-💡 <b>Tài khoản bảo mật theo họ tên viết liền không dấu</b> (VD: <code>donguyenlinhan</code>, không đăng nhập bằng SBD). Có thể bấm <b>⬆️ Up file Excel HS</b> (cột Tài khoản để trống sẽ tự sinh từ Họ tên) hoặc <b>+ Thêm 1 HS</b>.
+💡 <b>Tài khoản tự sinh theo họ tên viết liền không dấu</b> (VD: <code>donguyenlinhan</code>) và <b>Mật khẩu tự sinh 8 số theo Ngày sinh</b> (VD: <code>01/04/2013</code> → <code>01042013</code>). Chỉ cần up Excel gồm <b>STT, Họ tên, Ngày sinh</b> (kèm SBD, Lớp nếu có).
 </div>
 <div className="flex flex-wrap items-center justify-between gap-2">
 <input value={studentSearch} onChange={(e) => setStudentSearch(e.target.value)} placeholder="Tìm theo SBD, họ tên, lớp..." className="flex-1 min-w-[200px] px-3 py-2 text-xs rounded-xl border border-slate-200" />
@@ -1304,7 +1333,7 @@ className="px-3.5 py-2 text-xs font-bold rounded-xl bg-rose-600 text-white hover
 {tab === "gvcn" && (
 <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
 <div className="p-3.5 rounded-xl bg-purple-50 border border-purple-200 text-xs text-purple-900">
-👩‍🏫 <b>Tài khoản Giáo viên chủ nhiệm (GVCN):</b> Mỗi GVCN chỉ xem được danh sách, bảng điểm và xếp hạng của <b>đúng lớp mình chủ nhiệm</b>. Bạn có thể up file Excel danh sách GVCN hoặc thêm lẻ bên dưới.
+👩‍🏫 <b>Tài khoản Giáo viên chủ nhiệm (GVCN):</b> Chỉ cần up Excel gồm <b>STT, Họ tên GVCN, Ngày sinh</b> (và <b>Lớp chủ nhiệm</b>) — hệ thống tự tạo tên đăng nhập viết liền không dấu và mật khẩu <b>8 số theo ngày sinh</b> (VD: <code>12/04/1986</code> → <code>12041986</code>).
 </div>
 <div className="flex flex-wrap items-center justify-between gap-2">
 <h2 className="font-bold text-slate-900">Danh sách GVCN Trường THCS Xuân Đỉnh ({(data.gvcns || []).length})</h2>
@@ -1780,19 +1809,21 @@ return (
 );
 }
 function AddGvcnModal({ token, onClose, onDone }) {
-const [f, setF] = useState({ ho_ten: "", lop: "8A12", tai_khoan: "", mat_khau: "123456" });
+const [f, setF] = useState({ ho_ten: "", ngay_sinh: "", lop: "8A12", tai_khoan: "", mat_khau: "" });
 const submit = async () => {
 const tk = f.tai_khoan || slugifyName(f.ho_ten);
-const res = await api("/api/admin/gvcn", { method: "POST", body: JSON.stringify({ ...f, tai_khoan: tk, ma_gv: `GV${f.lop.toUpperCase()}` }) }, token);
+const pwd = f.mat_khau || dobToPassword8(f.ngay_sinh);
+const res = await api("/api/admin/gvcn", { method: "POST", body: JSON.stringify({ ...f, tai_khoan: tk, mat_khau: pwd, ma_gv: `GV${(f.lop || tk).toUpperCase()}` }) }, token);
 if (res.ok) onDone();
 };
 return (
 <Modal title="👩‍🏫 Thêm tài khoản Giáo viên chủ nhiệm" onClose={onClose}>
 <div className="grid grid-cols-2 gap-3 text-xs">
 <input value={f.ho_ten} onChange={(e) => setF({ ...f, ho_ten: e.target.value, tai_khoan: slugifyName(e.target.value) })} placeholder="Họ tên GVCN*" className="col-span-2 p-2.5 rounded-lg border border-slate-200" />
-<input value={f.lop} onChange={(e) => setF({ ...f, lop: e.target.value })} placeholder="Lớp chủ nhiệm (VD: 8A12)*" className="p-2.5 rounded-lg border border-slate-200" />
-<input value={f.tai_khoan} onChange={(e) => setF({ ...f, tai_khoan: e.target.value })} placeholder="Tài khoản (tự tạo không dấu)" className="p-2.5 rounded-lg border border-slate-200" />
-<input value={f.mat_khau} onChange={(e) => setF({ ...f, mat_khau: e.target.value })} placeholder="Mật khẩu (123456)" className="col-span-2 p-2.5 rounded-lg border border-slate-200" />
+<input value={f.ngay_sinh} onChange={(e) => setF({ ...f, ngay_sinh: e.target.value, mat_khau: dobToPassword8(e.target.value) })} placeholder="Ngày sinh (DD/MM/YYYY)" className="p-2.5 rounded-lg border border-slate-200" />
+<input value={f.lop} onChange={(e) => setF({ ...f, lop: e.target.value })} placeholder="Lớp chủ nhiệm (VD: 8A12)" className="p-2.5 rounded-lg border border-slate-200" />
+<input value={f.tai_khoan} onChange={(e) => setF({ ...f, tai_khoan: e.target.value })} placeholder="Tài khoản (tự tạo không dấu)" className="p-2.5 rounded-lg border border-slate-200 font-semibold text-indigo-800" />
+<input value={f.mat_khau} onChange={(e) => setF({ ...f, mat_khau: e.target.value })} placeholder="Mật khẩu (8 số ngày sinh)" className="p-2.5 rounded-lg border border-slate-200" />
 </div>
 <div className="flex justify-end gap-2">
 <button onClick={onClose} className="px-4 py-2 text-xs rounded-lg bg-slate-100">Hủy</button>
@@ -1837,10 +1868,11 @@ return (
 );
 }
 function AddStudentModal({ token, onClose, onDone }) {
-const [f, setF] = useState({ sbd: "", ho_ten: "", tai_khoan: "", ngay_sinh: "", gioi_tinh: "Nữ", lop: "8A12", mat_khau: "123456" });
+const [f, setF] = useState({ sbd: "", ho_ten: "", tai_khoan: "", ngay_sinh: "", gioi_tinh: "Nữ", lop: "8A12", mat_khau: "" });
 const submit = async () => {
 const tk = f.tai_khoan || slugifyName(f.ho_ten);
-const res = await api("/api/admin/students", { method: "POST", body: JSON.stringify({ ...f, tai_khoan: tk, ma_hs: f.sbd || tk.toUpperCase() }) }, token);
+const pwd = f.mat_khau || dobToPassword8(f.ngay_sinh);
+const res = await api("/api/admin/students", { method: "POST", body: JSON.stringify({ ...f, tai_khoan: tk, mat_khau: pwd, ma_hs: f.sbd || tk.toUpperCase() }) }, token);
 if (res.ok) onDone();
 };
 return (
@@ -1850,11 +1882,11 @@ return (
 <input value={f.tai_khoan} onChange={(e) => setF({ ...f, tai_khoan: e.target.value })} placeholder="Tài khoản (tự tạo không dấu)" className="p-2.5 rounded-lg border border-slate-200 font-semibold text-indigo-800" />
 <input value={f.sbd} onChange={(e) => setF({ ...f, sbd: e.target.value })} placeholder="SBD (chỉ hiển thị, không đăng nhập)" className="p-2.5 rounded-lg border border-slate-200" />
 <input value={f.lop} onChange={(e) => setF({ ...f, lop: e.target.value })} placeholder="Lớp (VD: 8A12, 9A1)" className="p-2.5 rounded-lg border border-slate-200" />
-<input value={f.ngay_sinh} onChange={(e) => setF({ ...f, ngay_sinh: e.target.value })} placeholder="Ngày sinh (DD/MM/YYYY)" className="p-2.5 rounded-lg border border-slate-200" />
+<input value={f.ngay_sinh} onChange={(e) => setF({ ...f, ngay_sinh: e.target.value, mat_khau: dobToPassword8(e.target.value) })} placeholder="Ngày sinh (DD/MM/YYYY)" className="p-2.5 rounded-lg border border-slate-200" />
 <select value={f.gioi_tinh} onChange={(e) => setF({ ...f, gioi_tinh: e.target.value })} className="p-2.5 rounded-lg border border-slate-200 bg-white">
 <option value="Nữ">Nữ</option><option value="Nam">Nam</option>
 </select>
-<input value={f.mat_khau} onChange={(e) => setF({ ...f, mat_khau: e.target.value })} placeholder="Mật khẩu (mặc định 123456)" className="p-2.5 rounded-lg border border-slate-200" />
+<input value={f.mat_khau} onChange={(e) => setF({ ...f, mat_khau: e.target.value })} placeholder="Mật khẩu (8 số ngày sinh)" className="p-2.5 rounded-lg border border-slate-200" />
 </div>
 <div className="flex justify-end gap-2">
 <button onClick={onClose} className="px-4 py-2 text-xs rounded-lg bg-slate-100">Hủy</button>
