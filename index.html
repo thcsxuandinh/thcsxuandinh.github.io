@@ -1748,8 +1748,7 @@ const wb = XLSX.utils.book_new();
 const h1 = ["STT", "Lớp", "SS"];
 subjects.forEach((m) => h1.push(`${m} - Cao nhất`, `${m} - Thấp nhất`, `${m} - TB`, `${m} - Xếp thứ`));
 const aoa1 = [
-[`BẢNG TỔNG HỢP KẾT QUẢ ${activeExamObj.ten_ky_thi.toUpperCase()} - NĂM HỌC ${activeExamObj.nam_hoc}`],
-[`TÍNH THEO ĐIỂM TRUNG BÌNH MÔN ${subjects.join(", ").toUpperCase()} - KHỐI ${grade}`],
+[`BẢNG TỔNG HỢP KẾT QUẢ ${activeExamObj.ten_ky_thi.toUpperCase()} — KHỐI ${grade} — NĂM HỌC ${activeExamObj.nam_hoc}`],
 h1
 ];
 classRows.forEach((r) => {
@@ -1821,13 +1820,10 @@ className={`px-3 py-2 text-xs font-bold rounded-xl border transition ${fitMobile
 </div>
 {/* BẢNG 1: TỔNG HỢP 4 MÔN (CAO NHẤT, THẤP NHẤT, TB, XẾP THỨ) */}
 <div className="print-card bg-white rounded-2xl border border-slate-200 p-2.5 sm:p-5 space-y-3 sm:space-y-4 shadow-sm">
-<div className="text-center space-y-0.5">
+<div className="text-center">
 <h2 className="font-extrabold text-xs sm:text-base uppercase text-slate-900">
-BẢNG TỔNG HỢP KẾT QUẢ {activeExamObj.ten_ky_thi.toUpperCase()} — NĂM HỌC {activeExamObj.nam_hoc}
+BẢNG TỔNG HỢP KẾT QUẢ {activeExamObj.ten_ky_thi.toUpperCase()} — KHỐI {grade} — NĂM HỌC {activeExamObj.nam_hoc}
 </h2>
-<p className="font-bold text-[11px] sm:text-sm uppercase text-sky-900">
-TÍNH THEO ĐIỂM TRUNG BÌNH MÔN {subjects.join(", ").toUpperCase()} — KHỐI {grade}
-</p>
 </div>
 <div className="overflow-x-auto touch-scroll -mx-1 px-1">
 <table className={`w-full text-center border-collapse border border-slate-400 ${fitMobile ? "text-[8px] sm:text-xs table-fixed" : "text-[11px] sm:text-xs whitespace-nowrap"}`}>
