@@ -309,6 +309,15 @@ return (
 </div>
 </button>
 <div className="flex flex-wrap items-center gap-2">
+{data.using_default_pwd && (
+<button
+onClick={() => setShowPwd(true)}
+title="Bạn đang dùng mật khẩu mặc định (ngày sinh) — bấm để đổi mật khẩu mới cho an toàn"
+className="px-2.5 py-1.5 text-xs font-bold rounded-lg bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200 animate-pulse"
+>
+💡 Nên đổi MK
+</button>
+)}
 <span
 title={`Tài khoản ${data.user.tai_khoan || data.user.sbd || data.user.ma_hs} chỉ xem được điểm & xếp hạng của riêng ${data.user.ho_ten}`}
 className="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-sky-50 text-sky-800 border border-sky-200"
@@ -325,15 +334,6 @@ className="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-sky-50 text-sky-800
 <div className="p-3 rounded-2xl bg-sky-50 border border-sky-200 text-xs text-sky-950 flex items-start gap-2 no-print">
 <span className="text-base leading-none">📢</span>
 <div className="leading-relaxed"><b className="text-sky-900">Thông báo nhà trường:</b> <span className="whitespace-pre-line">{data.notice.text}</span></div>
-</div>
-)}
-{data.using_default_pwd && !dismissPwdWarn && (
-<div className="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-950 flex flex-wrap items-center justify-between gap-2 no-print">
-<span>💡 <b>Nhắc bảo mật:</b> Bạn đang dùng mật khẩu mặc định (ngày sinh) — nên đổi mật khẩu để bảo mật điểm cá nhân.</span>
-<div className="flex items-center gap-2">
-<button onClick={() => setShowPwd(true)} className="px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold">🔑 Đổi mật khẩu ngay</button>
-<button onClick={() => setDismissPwdWarn(true)} className="px-2 py-1 rounded-lg text-amber-700 hover:bg-amber-100 font-bold" title="Đóng nhắc nhở">✕</button>
-</div>
 </div>
 )}
 {txOpenSems.length > 0 && (
@@ -714,6 +714,15 @@ return (
 </div>
 </button>
 <div className="flex flex-wrap items-center gap-2">
+{data.using_default_pwd && (
+<button
+onClick={() => setShowPwd(true)}
+title={`Tài khoản GVCN đang dùng mật khẩu mặc định — bấm để đổi mật khẩu bảo mật dữ liệu lớp ${data.gvcn.lop}`}
+className="px-2.5 py-1.5 text-xs font-bold rounded-lg bg-amber-400 text-amber-950 hover:bg-amber-300 shadow-sm"
+>
+💡 Nên đổi MK
+</button>
+)}
 <button onClick={() => setShowQr(true)} className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white/10 hover:bg-white/20">📱 Mã QR</button>
 <button onClick={() => setShowPwd(true)} className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white/10 hover:bg-white/20">🔑 Đổi mật khẩu</button>
 <button onClick={onLogout} className="px-3 py-1.5 text-xs font-bold rounded-lg bg-rose-600 hover:bg-rose-700">Đăng xuất</button>
@@ -747,15 +756,6 @@ className={`px-3.5 py-2 rounded-xl text-xs font-bold transition ${gvTab === "tx"
 <div className="p-3 rounded-2xl bg-sky-50 border border-sky-200 text-xs text-sky-950 flex items-start gap-2 no-print">
 <span className="text-base leading-none">📢</span>
 <div className="leading-relaxed"><b className="text-sky-900">Thông báo nhà trường:</b> <span className="whitespace-pre-line">{data.notice.text}</span></div>
-</div>
-)}
-{data.using_default_pwd && !dismissPwdWarn && (
-<div className="p-2.5 px-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-950 flex flex-wrap items-center justify-between gap-2 no-print">
-<span>💡 <b>Nhắc bảo mật:</b> Tài khoản GVCN đang dùng mật khẩu mặc định — nên đổi mật khẩu để bảo mật dữ liệu lớp {data.gvcn.lop}.</span>
-<div className="flex items-center gap-2">
-<button onClick={() => setShowPwd(true)} className="px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold">🔑 Đổi mật khẩu ngay</button>
-<button onClick={() => setDismissPwdWarn(true)} className="px-2 py-1 rounded-lg text-amber-700 hover:bg-amber-100 font-bold" title="Đóng nhắc nhở">✕</button>
-</div>
 </div>
 )}
 {gvTab === "tx" ? (
