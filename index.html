@@ -892,6 +892,8 @@ const [noticeInit, setNoticeInit] = useState(false);
 const [cfgForm, setCfgForm] = useState({ school_name: "", school_year: "", logo_url: "", init: false });
 const [showAdminPwd, setShowAdminPwd] = useState(false);
 const [showAdminQr, setShowAdminQr] = useState(false);
+const [showNoticeModal, setShowNoticeModal] = useState(false);
+const [showSchoolCfgModal, setShowSchoolCfgModal] = useState(false);
 const [editScoreTarget, setEditScoreTarget] = useState(null);
 const [resetPwdStudent, setResetPwdStudent] = useState(null);
 const [resetPwdGvcn, setResetPwdGvcn] = useState(null);
@@ -1230,39 +1232,64 @@ return (
 <p className="text-xs text-teal-300">Đăng nhập: {user.ho_ten}</p>
 </div>
 </div>
-<div className="flex flex-wrap items-center gap-2">
-<a href={data.config.spreadsheet_url} target="_blank" rel="noreferrer" className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600/20 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-600/30">
-📗 Mở Google Sheet
+<div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+<button onClick={() => setShowNoticeModal(true)} className="px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-500/20 text-amber-200 border border-amber-400/30 hover:bg-amber-500/30 inline-flex items-center gap-1.5">
+<span>📢 Thông báo</span>
+{data.notice?.enabled && <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block" title="Đang hiển thị"></span>}
+</button>
+<button onClick={() => setShowSchoolCfgModal(true)} className="px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-500/20 text-indigo-200 border border-indigo-400/30 hover:bg-indigo-500/30">
+🏫 Cấu hình trường
+</button>
+<a href={data.config.spreadsheet_url} target="_blank" rel="noreferrer" className="px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600/20 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-600/30">
+📗 Google Sheet
 </a>
-<button onClick={() => setShowAdminQr(true)} className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-sky-500/20 text-sky-200 border border-sky-400/30 hover:bg-sky-500/30">
+<button onClick={() => setShowAdminQr(true)} className="px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-lg bg-sky-500/20 text-sky-200 border border-sky-400/30 hover:bg-sky-500/30">
 📱 Mã QR
 </button>
-<button onClick={() => setShowAdminPwd(true)} className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white/10 hover:bg-white/20 text-white">
-🔑 Đổi mật khẩu
+<button onClick={() => setShowAdminPwd(true)} className="px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-lg bg-white/10 hover:bg-white/20 text-white">
+🔑 Đổi MK
 </button>
-<button onClick={onLogout} className="px-3 py-1.5 text-xs font-bold rounded-lg bg-rose-600 hover:bg-rose-700 text-white">Đăng xuất</button>
+<button onClick={onLogout} className="px-2.5 sm:px-3 py-1.5 text-xs font-bold rounded-lg bg-rose-600 hover:bg-rose-700 text-white">Đăng xuất</button>
 </div>
 </div>
 </header>
-<main className="max-w-7xl mx-auto px-2 sm:px-4 pt-4 sm:pt-6 space-y-4 sm:space-y-5">
-<div className="flex flex-wrap gap-2 no-print">
-{[
-["exams", `🔐 Đóng/Mở & Xóa Điểm Kỳ Thi (${data.exams.length})`],
-["scores", `📊 Bảng Điểm, Hạng Khối & Nhập Excel`],
-["tx", `📚 Nhập & Xem Điểm TX (8 Môn)`],
+<main className="max-w-7xl mx-auto px-2 sm:px-4 pt-4 sm:pt-5 space-y-4">
+{(() => {
+const menuItems = [
+["exams", `🔐 Đóng/Mở Kỳ Thi (${data.exams.length})`],
+["scores", `📊 Bảng Điểm & Nhập Excel`],
+["tx", `📚 Điểm TX (8 Môn)`],
 ["stats", `📈 Thống Kê Khối`],
-["students", `🎓 Tài Khoản Học Sinh (${data.students.length})`],
-["gvcn", `👩‍🏫 Tài Khoản GVCN (${(data.gvcns || []).length})`],
-["yearend", "🧹 Dọn Dữ Liệu Cuối Năm"]
-].map(([id, lbl]) => (
+["students", `🎓 Học Sinh (${data.students.length})`],
+["gvcn", `👩‍🏫 GVCN (${(data.gvcns || []).length})`],
+["yearend", `🧹 Dọn Cuối Năm`]
+];
+return (
+<div className="bg-white rounded-2xl border border-slate-200 p-2.5 shadow-sm flex flex-wrap items-center gap-2 no-print">
+<div className="flex items-center gap-2 w-full sm:w-auto">
+<span className="text-xs font-extrabold text-slate-600 whitespace-nowrap pl-1">📂 Nhiệm vụ:</span>
+<select
+value={tab}
+onChange={(e) => setTab(e.target.value)}
+className="flex-1 sm:w-56 px-3 py-2 text-xs font-bold rounded-xl border border-sky-300 bg-sky-50 text-sky-950 focus:outline-none focus:ring-2 focus:ring-sky-500"
+>
+{menuItems.map(([id, lbl]) => <option key={id} value={id}>{lbl}</option>)}
+</select>
+</div>
+<div className="hidden lg:flex flex-wrap items-center gap-1.5 flex-1">
+{menuItems.map(([id, lbl]) => (
 <button
-key={id} onClick={() => setTab(id)}
-className={`px-4 py-2.5 rounded-xl text-xs font-bold transition ${tab === id ? "bg-slate-900 text-white shadow" : "bg-white text-slate-700 border border-slate-200 hover:border-sky-400"}`}
+key={id}
+onClick={() => setTab(id)}
+className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${tab === id ? "bg-slate-900 text-white shadow-sm" : "bg-slate-50 text-slate-700 hover:bg-slate-100"}`}
 >
 {lbl}
 </button>
 ))}
 </div>
+</div>
+);
+})()}
 {tab === "exams" && (
 <div className="space-y-4">
 <div className="bg-indigo-50/70 rounded-2xl p-4 sm:p-5 border border-indigo-200 space-y-3">
@@ -1361,95 +1388,6 @@ className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full tra
 })}
 </div>
 </div>
-{(() => {
-const nEnabled = !!data.notice?.enabled;
-const currentTxt = noticeInit ? noticeText : (data.notice?.text || "");
-return (
-<div className="bg-amber-50/70 rounded-2xl p-4 border border-amber-200 space-y-2.5">
-<div className="flex flex-wrap items-center justify-between gap-2">
-<div>
-<h2 className="font-bold text-amber-950 text-sm">📢 Thông báo chung của Nhà trường</h2>
-<p className="text-xs text-amber-800">Hiển thị ở màn hình Đăng nhập, Học sinh và GVCN (VD: lịch phúc khảo, lịch họp phụ huynh...).</p>
-</div>
-<label className="inline-flex items-center gap-2 cursor-pointer select-none">
-<button
-type="button"
-role="switch"
-aria-checked={nEnabled}
-onClick={async () => {
-const next = !nEnabled;
-const res = await api("/api/admin/notice", { method: "POST", body: JSON.stringify({ enabled: next, text: currentTxt }) }, token);
-if (res.ok) { notify(next ? "📢 Đã BẬT Thông báo chung!" : "🔒 Đã TẮT Thông báo chung!"); load(); }
-}}
-className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${nEnabled ? "bg-emerald-600" : "bg-slate-300"}`}
->
-<span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${nEnabled ? "translate-x-6" : "translate-x-1"}`} />
-</button>
-<span className={`text-xs font-extrabold ${nEnabled ? "text-emerald-700" : "text-slate-500"}`}>{nEnabled ? "ĐANG HIỆN" : "ĐANG ẨN"}</span>
-</label>
-</div>
-<div className="flex flex-wrap gap-2">
-<input
-value={currentTxt}
-onChange={(e) => { setNoticeInit(true); setNoticeText(e.target.value); }}
-placeholder="Nhập nội dung thông báo chung của nhà trường (VD: Hạn phúc khảo điểm đến 17h00 thứ Sáu...)"
-className="flex-1 min-w-[220px] px-3 py-2 text-xs rounded-xl border border-amber-300 bg-white focus:outline-none focus:ring-2 focus:ring-amber-400"
-/>
-<button
-onClick={async () => {
-const res = await api("/api/admin/notice", { method: "POST", body: JSON.stringify({ enabled: nEnabled, text: currentTxt }) }, token);
-if (res.ok) { notify("💾 Đã lưu nội dung thông báo nhà trường!"); load(); }
-}}
-className="px-4 py-2 text-xs font-bold rounded-xl bg-amber-600 hover:bg-amber-700 text-white shadow-sm"
->
-💾 Lưu thông báo
-</button>
-</div>
-</div>
-);
-})()}
-{(() => {
-const sName = cfgForm.init ? cfgForm.school_name : (data.config.school_name || "");
-const sYear = cfgForm.init ? cfgForm.school_year : (data.config.school_year || "");
-const sLogo = cfgForm.init ? cfgForm.logo_url : (data.config.logo_url || "");
-return (
-<div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-2.5">
-<div>
-<h2 className="font-bold text-slate-900 text-sm">🏫 Cấu hình Tên trường, Năm học & Logo</h2>
-<p className="text-xs text-slate-500">Đổi trực tiếp tại đây khi chuyển sang năm học mới hoặc cài cho trường khác (để trống Logo sẽ dùng biểu tượng 🎓).</p>
-</div>
-<div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
-<input
-value={sName}
-onChange={(e) => setCfgForm({ school_name: e.target.value, school_year: sYear, logo_url: sLogo, init: true })}
-placeholder="Tên trường (VD: TRƯỜNG THCS XUÂN ĐỈNH)"
-className="sm:col-span-5 px-3 py-2 text-xs font-semibold rounded-xl border border-slate-200 bg-white"
-/>
-<input
-value={sYear}
-onChange={(e) => setCfgForm({ school_name: sName, school_year: e.target.value, logo_url: sLogo, init: true })}
-placeholder="Năm học (VD: 2026 - 2027)"
-className="sm:col-span-2 px-3 py-2 text-xs font-semibold rounded-xl border border-slate-200 bg-white"
-/>
-<input
-value={sLogo}
-onChange={(e) => setCfgForm({ school_name: sName, school_year: sYear, logo_url: e.target.value, init: true })}
-placeholder="Link ảnh Logo trường (tùy chọn)"
-className="sm:col-span-3 px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white"
-/>
-<button
-onClick={async () => {
-const res = await api("/api/admin/school-config", { method: "POST", body: JSON.stringify({ school_name: sName, school_year: sYear, logo_url: sLogo }) }, token);
-if (res.ok) { notify("🏫 Đã lưu cấu hình Tên trường, Năm học & Logo!"); setCfgForm({ ...cfgForm, init: false }); load(); }
-}}
-className="sm:col-span-2 px-3 py-2 text-xs font-bold rounded-xl bg-slate-900 hover:bg-slate-800 text-white"
->
-💾 Lưu cấu hình
-</button>
-</div>
-</div>
-);
-})()}
 <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
 <div>
 <h2 className="font-bold text-slate-900">Đóng / Mở xem điểm, Chọn 2 môn thi & Xóa điểm từng kỳ</h2>
@@ -1825,6 +1763,84 @@ className="w-full py-2.5 text-xs font-bold rounded-xl bg-red-700 text-white hove
 {resetPwdGvcn && <ResetPasswordModal token={token} title={`🔑 Reset mật khẩu GVCN — ${resetPwdGvcn.ho_ten}`} endpoint={`/api/admin/gvcn/${resetPwdGvcn.ma_gv}/reset-password`} onClose={() => setResetPwdGvcn(null)} onDone={(pwd) => { setResetPwdGvcn(null); notify(`🔑 Đã reset mật khẩu của ${resetPwdGvcn.ho_ten} thành "${pwd}"!`); load(); }} />}
 {showAdminPwd && <ChangePasswordModal token={token} onClose={() => setShowAdminPwd(false)} notify={notify} />}
 {showAdminQr && <QrCodeModal schoolName={data.config.school_name} onClose={() => setShowAdminQr(false)} notify={notify} />}
+{showNoticeModal && (() => {
+const nEnabled = !!data.notice?.enabled;
+const currentTxt = noticeInit ? noticeText : (data.notice?.text || "");
+return (
+<Modal title="📢 Thông báo chung của Nhà trường" onClose={() => setShowNoticeModal(false)}>
+<p className="text-xs text-slate-600">Hiển thị ở màn hình Đăng nhập, Học sinh và GVCN (VD: lịch phúc khảo, lịch nghỉ lễ, lịch họp phụ huynh...).</p>
+<div className="flex items-center justify-between p-3 rounded-xl bg-amber-50 border border-amber-200">
+<span className="text-xs font-bold text-amber-950">Trạng thái hiển thị:</span>
+<button
+type="button"
+onClick={async () => {
+const next = !nEnabled;
+const res = await api("/api/admin/notice", { method: "POST", body: JSON.stringify({ enabled: next, text: currentTxt }) }, token);
+if (res.ok) { notify(next ? "📢 Đã BẬT Thông báo chung!" : "🔒 Đã TẮT Thông báo chung!"); load(); }
+}}
+className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold text-white transition ${nEnabled ? "bg-emerald-600 hover:bg-emerald-700" : "bg-slate-400 hover:bg-slate-500"}`}
+>
+{nEnabled ? "🔓 ĐANG HIỆN" : "🔒 ĐANG ẨN"}
+</button>
+</div>
+<textarea
+rows="3"
+value={currentTxt}
+onChange={(e) => { setNoticeInit(true); setNoticeText(e.target.value); }}
+placeholder="Nhập nội dung thông báo chung của nhà trường..."
+className="w-full p-3 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-400"
+/>
+<div className="flex justify-end gap-2">
+<button onClick={() => setShowNoticeModal(false)} className="px-4 py-2 text-xs rounded-lg bg-slate-100">Đóng</button>
+<button
+onClick={async () => {
+const res = await api("/api/admin/notice", { method: "POST", body: JSON.stringify({ enabled: nEnabled, text: currentTxt }) }, token);
+if (res.ok) { notify("💾 Đã lưu nội dung thông báo nhà trường!"); load(); setShowNoticeModal(false); }
+}}
+className="px-4 py-2 text-xs font-bold rounded-lg bg-amber-600 hover:bg-amber-700 text-white"
+>
+💾 Lưu thông báo
+</button>
+</div>
+</Modal>
+);
+})()}
+{showSchoolCfgModal && (() => {
+const sName = cfgForm.init ? cfgForm.school_name : (data.config.school_name || "");
+const sYear = cfgForm.init ? cfgForm.school_year : (data.config.school_year || "");
+const sLogo = cfgForm.init ? cfgForm.logo_url : (data.config.logo_url || "");
+return (
+<Modal title="🏫 Cấu hình Tên trường, Năm học & Logo" onClose={() => setShowSchoolCfgModal(false)}>
+<p className="text-xs text-slate-600">Đổi trực tiếp tại đây khi sang năm học mới hoặc cài cho trường khác (để trống Logo sẽ dùng biểu tượng 🎓).</p>
+<div className="space-y-3 text-xs">
+<div>
+<label className="block font-bold text-slate-700 mb-1">Tên trường</label>
+<input value={sName} onChange={(e) => setCfgForm({ school_name: e.target.value, school_year: sYear, logo_url: sLogo, init: true })} className="w-full p-2.5 rounded-lg border border-slate-200 font-semibold" />
+</div>
+<div>
+<label className="block font-bold text-slate-700 mb-1">Năm học</label>
+<input value={sYear} onChange={(e) => setCfgForm({ school_name: sName, school_year: e.target.value, logo_url: sLogo, init: true })} className="w-full p-2.5 rounded-lg border border-slate-200 font-semibold" />
+</div>
+<div>
+<label className="block font-bold text-slate-700 mb-1">Link ảnh Logo trường (tùy chọn)</label>
+<input value={sLogo} onChange={(e) => setCfgForm({ school_name: sName, school_year: sYear, logo_url: e.target.value, init: true })} placeholder="Để trống nếu dùng biểu tượng 🎓" className="w-full p-2.5 rounded-lg border border-slate-200" />
+</div>
+</div>
+<div className="flex justify-end gap-2">
+<button onClick={() => setShowSchoolCfgModal(false)} className="px-4 py-2 text-xs rounded-lg bg-slate-100">Đóng</button>
+<button
+onClick={async () => {
+const res = await api("/api/admin/school-config", { method: "POST", body: JSON.stringify({ school_name: sName, school_year: sYear, logo_url: sLogo }) }, token);
+if (res.ok) { notify("🏫 Đã lưu cấu hình Tên trường, Năm học & Logo!"); setCfgForm({ ...cfgForm, init: false }); load(); setShowSchoolCfgModal(false); }
+}}
+className="px-4 py-2 text-xs font-bold rounded-lg bg-slate-900 hover:bg-slate-800 text-white"
+>
+💾 Lưu cấu hình
+</button>
+</div>
+</Modal>
+);
+})()}
 </div>
 );
 }
