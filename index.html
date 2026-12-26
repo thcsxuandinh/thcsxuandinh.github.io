@@ -295,19 +295,19 @@ return (
 <div className="min-h-screen pb-10">
 <header className="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
 <div className="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-<div onClick={() => setPortalView("exams")} title="Quay về Trang chủ" className="flex items-center gap-3 cursor-pointer">
+<button type="button" onClick={() => setPortalView("exams")} title="Trang chủ" className="flex items-center gap-3 text-left group cursor-pointer">
 {data.config.logo_url ? (
-<img src={data.config.logo_url} alt="Logo" className="w-10 h-10 rounded-xl object-contain bg-white border border-slate-200 p-0.5 shrink-0" />
+<img src={data.config.logo_url} alt="Logo trường" className="w-10 h-10 rounded-xl object-contain bg-white border border-slate-200 p-0.5 shrink-0 group-hover:ring-2 group-hover:ring-sky-400 transition" />
 ) : (
-<div className="w-10 h-10 rounded-xl bg-sky-700 text-white flex items-center justify-center font-extrabold shrink-0">🎓</div>
+<div className="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-600 to-indigo-700 text-white flex items-center justify-center text-lg font-extrabold shrink-0 shadow-sm group-hover:ring-2 group-hover:ring-sky-400 transition">🎓</div>
 )}
 <div>
-<h1 className="font-bold text-slate-900 text-sm sm:text-base">{data.config.school_name}</h1>
+<h1 className="font-bold text-slate-900 text-sm sm:text-base group-hover:text-sky-700 transition">{data.config.school_name}</h1>
 <p className="text-xs text-slate-500">
 <b>{data.user.ho_ten}</b> • SBD: <b>{data.user.sbd || data.user.ma_hs}</b> • Lớp <b>{data.user.lop}</b> ({khoiLabel}) • Ngày sinh: <b>{data.user.ngay_sinh || "—"}</b> • Giới tính: <b>{data.user.gioi_tinh || "—"}</b>
 </p>
 </div>
-</div>
+</button>
 <div className="flex flex-wrap items-center gap-2">
 <span
 title={`Tài khoản ${data.user.tai_khoan || data.user.sbd || data.user.ma_hs} chỉ xem được điểm & xếp hạng của riêng ${data.user.ho_ten}`}
@@ -710,17 +710,17 @@ return (
 <div className="min-h-screen pb-10">
 <header className="bg-purple-950 text-white sticky top-0 z-30 no-print">
 <div className="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-<div onClick={() => setGvTab("exams")} title="Quay về Trang chủ" className="flex items-center gap-3 cursor-pointer">
+<button type="button" onClick={() => setGvTab("exams")} title="Trang chủ" className="flex items-center gap-3 text-left group cursor-pointer">
 {data.config.logo_url ? (
-<img src={data.config.logo_url} alt="Logo" className="w-10 h-10 rounded-xl object-contain bg-white p-0.5 shrink-0" />
+<img src={data.config.logo_url} alt="Logo trường" className="w-10 h-10 rounded-xl object-contain bg-white p-0.5 shrink-0 group-hover:ring-2 group-hover:ring-purple-300 transition" />
 ) : (
-<div className="w-10 h-10 rounded-xl bg-purple-400 text-purple-950 font-extrabold flex items-center justify-center">👩‍🏫</div>
+<div className="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 text-white text-lg font-extrabold flex items-center justify-center shrink-0 shadow-sm group-hover:ring-2 group-hover:ring-purple-300 transition">🎓</div>
 )}
 <div>
-<h1 className="font-bold text-sm sm:text-base">{data.config.school_name} — Giáo Viên Chủ Nhiệm</h1>
+<h1 className="font-bold text-sm sm:text-base group-hover:text-purple-200 transition">{data.config.school_name} — Giáo Viên Chủ Nhiệm</h1>
 <p className="text-xs text-purple-200"><b>{data.gvcn.ho_ten}</b> • Chủ nhiệm lớp <b>{data.gvcn.lop}</b> ({khoiLabel})</p>
 </div>
-</div>
+</button>
 <div className="flex items-center gap-2">
 <button onClick={() => setShowQr(true)} className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white/10 hover:bg-white/20">📱 Mã QR</button>
 <button onClick={() => setShowPwd(true)} className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white/10 hover:bg-white/20">🔑 Đổi mật khẩu</button>
@@ -1239,17 +1239,20 @@ return (
 <div className="min-h-screen pb-10">
 <header className="bg-slate-900 text-white sticky top-0 z-30">
 <div className="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-<div onClick={() => setTab("exams")} title="Quay về Trang chủ" className="flex items-center gap-3 cursor-pointer">
+<button type="button" onClick={() => setTab("exams")} title="Bấm vào Logo để quay về Trang chủ" className="flex items-center gap-3 text-left group cursor-pointer">
 {data.config.logo_url ? (
-<img src={data.config.logo_url} alt="Logo" className="w-9 h-9 rounded-xl object-contain bg-white p-0.5 shrink-0" />
+<img src={data.config.logo_url} alt="Logo trường" className="w-10 h-10 rounded-xl object-contain bg-white p-0.5 shrink-0 shadow group-hover:ring-2 group-hover:ring-sky-400 transition" />
 ) : (
-<div className="w-9 h-9 rounded-xl bg-teal-400 text-slate-950 font-extrabold flex items-center justify-center">🛡️</div>
+<div className="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 text-white text-lg font-extrabold flex items-center justify-center shrink-0 shadow group-hover:ring-2 group-hover:ring-sky-400 transition">🎓</div>
 )}
 <div>
-<h1 className="font-bold text-sm sm:text-base">Quản Trị — {data.config.school_name}</h1>
+<h1 className="font-bold text-sm sm:text-base group-hover:text-sky-300 transition flex items-center gap-1.5">
+<span>Quản Trị — {data.config.school_name}</span>
+{tab !== "exams" && <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-white/10 text-sky-200">🏠 Trang chủ</span>}
+</h1>
 <p className="text-xs text-teal-300">Đăng nhập: {user.ho_ten}</p>
 </div>
-</div>
+</button>
 <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
 <button onClick={() => setShowNoticeModal(true)} className="px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-500/20 text-amber-200 border border-amber-400/30 hover:bg-amber-500/30 inline-flex items-center gap-1.5">
 <span>📢 Thông báo</span>
