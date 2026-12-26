@@ -338,14 +338,6 @@ className="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-sky-50 text-sky-800
 )}
 {txOpenSems.length > 0 && (
 <div className="flex flex-wrap gap-2 no-print">
-{portalView !== "exams" && (
-<button
-onClick={() => setPortalView("exams")}
-className="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-800 border border-slate-300 hover:bg-slate-200 transition"
->
-🏠 Trang chủ
-</button>
-)}
 <button
 onClick={() => setPortalView("exams")}
 className={`px-4 py-2 rounded-xl text-xs font-bold border transition ${portalView === "exams" ? "bg-sky-700 text-white border-sky-700 shadow" : "bg-white text-slate-700 border-slate-200 hover:border-sky-400"}`}
@@ -745,14 +737,6 @@ return (
 </div>
 )}
 <div className="flex flex-wrap gap-2 no-print">
-{gvTab !== "exams" && (
-<button
-onClick={() => setGvTab("exams")}
-className="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-800 border border-slate-300 hover:bg-slate-200 transition"
->
-🏠 Trang chủ
-</button>
-)}
 <button
 onClick={() => setGvTab("exams")}
 className={`px-4 py-2.5 rounded-xl text-xs font-bold transition ${gvTab === "exams" ? "bg-purple-900 text-white shadow" : "bg-white text-slate-700 border border-slate-200 hover:border-purple-400"}`}
@@ -1288,15 +1272,6 @@ const menuItems = [
 return (
 <div className="bg-white rounded-2xl border border-slate-200 p-2.5 shadow-sm flex flex-wrap items-center gap-2 no-print">
 <div className="flex items-center gap-2 w-full sm:w-auto">
-{tab !== "exams" && (
-<button
-onClick={() => setTab("exams")}
-title="Quay về Trang chủ"
-className="px-3 py-2 text-xs font-extrabold rounded-xl bg-slate-900 text-white hover:bg-slate-700 shrink-0 transition"
->
-🏠 Trang chủ
-</button>
-)}
 <span className="text-xs font-extrabold text-slate-600 whitespace-nowrap pl-1">📂 Nhiệm vụ:</span>
 <select
 value={tab}
