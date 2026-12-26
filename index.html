@@ -2800,32 +2800,32 @@ className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition ${editMod
 </button>
 )}
 </div>
-<div className="flex flex-wrap items-center justify-between gap-2 no-print">
-<div className="flex flex-wrap items-center gap-2">
+<div className="flex flex-wrap lg:flex-nowrap items-center justify-between gap-1.5 no-print">
+<div className="flex flex-wrap items-center gap-1.5">
 {viewMode !== "fullYear" && (
-<select value={hk} onChange={(e) => setHk(e.target.value)} className="px-3 py-2 text-xs font-bold rounded-xl border border-indigo-300 bg-indigo-50 text-indigo-950">
-<option value="HK1">HỌC KỲ I (tự lấy GK1 & CK1)</option>
-<option value="HK2">HỌC KỲ II (tự lấy GK2 & CK2)</option>
+<select value={hk} onChange={(e) => setHk(e.target.value)} className="px-2.5 py-1.5 text-xs font-bold rounded-xl border border-indigo-300 bg-indigo-50 text-indigo-950">
+<option value="HK1">Học kỳ I</option>
+<option value="HK2">Học kỳ II</option>
 </select>
 )}
 {!fixedClass && (
-<select value={activeClass} onChange={(e) => setSelectedClass(e.target.value)} className="px-3 py-2 text-xs font-bold rounded-xl border border-slate-200 bg-white">
+<select value={activeClass} onChange={(e) => setSelectedClass(e.target.value)} className="px-2.5 py-1.5 text-xs font-bold rounded-xl border border-slate-200 bg-white">
 {classes.map((c) => <option key={c} value={c}>Lớp {c}</option>)}
 </select>
 )}
 {viewMode === "single" && (
-<select value={selectedSubject} onChange={(e) => setSelectedSubject(e.target.value)} className="px-3 py-2 text-xs font-bold rounded-xl border border-sky-300 bg-sky-50 text-sky-950">
+<select value={selectedSubject} onChange={(e) => setSelectedSubject(e.target.value)} className="px-2.5 py-1.5 text-xs font-bold rounded-xl border border-sky-300 bg-sky-50 text-sky-950">
 {subjectsList.map((m) => <option key={m} value={m}>Môn: {m}</option>)}
 </select>
 )}
 </div>
-<div className="flex flex-wrap gap-2">
+<div className="flex flex-wrap items-center gap-1.5">
 {viewMode === "fullYear" ? (
 <>
-<button onClick={downloadFullYearExcel} className="px-3.5 py-2 text-xs font-bold rounded-xl bg-emerald-600 text-white hover:bg-emerald-700">
+<button onClick={downloadFullYearExcel} className="px-3 py-1.5 text-xs font-bold rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 whitespace-nowrap">
 📊 Xuất Excel Cả Năm
 </button>
-<button onClick={() => window.print()} className="px-3 py-2 text-xs font-bold rounded-xl bg-slate-800 text-white hover:bg-slate-700">
+<button onClick={() => window.print()} className="px-2.5 py-1.5 text-xs font-bold rounded-xl bg-slate-800 text-white hover:bg-slate-700 whitespace-nowrap">
 🖨️ In A4
 </button>
 </>
@@ -2835,27 +2835,27 @@ className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition ${editMod
 <button
 onClick={() => saveAll()}
 disabled={saving}
-className={`px-4 py-2 text-xs font-extrabold rounded-xl shadow-sm transition ${dirty ? "bg-emerald-600 hover:bg-emerald-700 text-white ring-2 ring-emerald-300" : "bg-slate-900 hover:bg-slate-800 text-white"} disabled:opacity-60`}
+className={`px-3 py-1.5 text-xs font-extrabold rounded-xl shadow-sm transition whitespace-nowrap ${dirty ? "bg-emerald-600 hover:bg-emerald-700 text-white ring-2 ring-emerald-300" : "bg-slate-900 hover:bg-slate-800 text-white"} disabled:opacity-60`}
 >
-{saving ? "Đang lưu..." : (dirty ? "💾 Lưu thay đổi *" : "💾 Lưu bảng điểm")}
+{saving ? "Đang lưu..." : (dirty ? "💾 Lưu *" : "💾 Lưu")}
 </button>
 )}
-<button onClick={() => download8SubjectsExcel(true)} className="px-3 py-2 text-xs font-bold rounded-xl bg-slate-100 text-slate-800 border border-slate-200 hover:bg-slate-200">
-⬇️ File mẫu Excel 8 môn
+<button onClick={() => download8SubjectsExcel(true)} title="Tải file mẫu Excel 8 môn" className="px-2.5 py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-800 border border-slate-200 hover:bg-slate-200 whitespace-nowrap">
+⬇️ Mẫu 8 môn
 </button>
-<label className="cursor-pointer px-3.5 py-2 text-xs font-bold rounded-xl bg-sky-700 text-white hover:bg-sky-800">
-⬆️ Up Excel (1 hoặc 8 môn)
+<label title="Up file Excel (1 môn hoặc 8 môn)" className="cursor-pointer px-3 py-1.5 text-xs font-bold rounded-xl bg-sky-700 text-white hover:bg-sky-800 whitespace-nowrap">
+⬆️ Up Excel
 <input type="file" accept=".xlsx,.xls" className="hidden" onChange={(e) => { handleImportTxExcel(e.target.files[0]); e.target.value = ""; }} />
 </label>
-<button onClick={() => download8SubjectsExcel(false)} className="px-3 py-2 text-xs font-bold rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100">
-📊 Xuất Excel 8 môn
+<button onClick={() => download8SubjectsExcel(false)} title="Xuất Excel tổng hợp 8 môn" className="px-2.5 py-1.5 text-xs font-bold rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 whitespace-nowrap">
+📊 Xuất Excel
 </button>
-<button onClick={() => window.print()} className="px-3 py-2 text-xs font-bold rounded-xl bg-slate-800 text-white hover:bg-slate-700">
+<button onClick={() => window.print()} className="px-2.5 py-1.5 text-xs font-bold rounded-xl bg-slate-800 text-white hover:bg-slate-700 whitespace-nowrap">
 🖨️ In A4
 </button>
 {role === "ADMIN" && viewMode === "single" && (
-<button onClick={clearClassSubjectTx} className="px-3 py-2 text-xs font-bold rounded-xl bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100">
-🗑️ Xóa TX môn này
+<button onClick={clearClassSubjectTx} title="Xóa điểm TX môn này" className="px-2.5 py-1.5 text-xs font-bold rounded-xl bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 whitespace-nowrap">
+🗑️ Xóa TX
 </button>
 )}
 </>
