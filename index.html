@@ -95,38 +95,6 @@ const phone = normalizePhone(sdt);
 if (!phone) return notify("Học sinh chưa có SĐT phụ huynh!", "err");
 window.location.href = `sms:${phone}?body=${encodeURIComponent(msg)}`;
 };
-const buildAllExamsMessage = (schoolName, schoolYear, student, exams, allScores, allRankings, displaySettings) => {
-const grade = (String(student.lop || "").match(/^(\d+)/) || [])[1] || "";
-const lines = [
-`[${schoolName}] TỔNG HỢP ĐIỂM CÁC KỲ THI (${schoolYear})`,
-`Học sinh: ${student.ho_ten} (Lớp ${student.lop} - SBD: ${student.sbd || student.ma_hs})`
-];
-let count = 0;
-(exams || []).forEach((ex) => {
-const scope = String(ex.khoi_ap_dung || "6,7,8,9").split(",").map((x) => x.trim());
-if (grade && !scope.includes(grade)) return;
-const subs = getExamSubjects(ex);
-const exScores = subs.map((m) => {
-const f = (allScores || []).find((s) => s.ma_hs === student.ma_hs && s.ma_ky_thi === ex.ma_ky_thi && s.mon_hoc === m);
-return { m, v: f ? String(f.diem || "").trim() : "" };
-});
-if (!exScores.some((x) => x.v !== "")) return;
-count++;
-const rk = allRankings?.[ex.ma_ky_thi]?.[student.ma_hs];
-const subStr = exScores.map((x) => `${x.m}: ${x.v || "—"}`).join(", ");
-let extra = "";
-if (rk) {
-const p = [`Tổng ${rk.total}`];
-if (displaySettings?.show_exam_avg !== false && rk.avg != null) p.push(`ĐTB ${rk.avg}`);
-p.push(`Hạng lớp ${rk.rank_class}/${rk.total_in_class}`);
-if (displaySettings?.show_exam_rank_grade !== false && rk.rank_grade != null) p.push(`Hạng K${rk.khoi} ${rk.rank_grade}/${rk.total_in_grade}`);
-extra = ` (${p.join(" | ")})`;
-}
-lines.push(`• ${ex.ten_ky_thi}: ${subStr}${extra}`);
-});
-if (!count) lines.push("(Chưa có điểm kỳ thi nào)");
-return lines.join("\n");
-};
 const buildTx8Message = (schoolName, schoolYear, label, student, subjects, dtbList, overallAvg) => {
 const lines = [
 `[${schoolName}] Bảng điểm 8 môn — ${label} (${schoolYear})`,
@@ -876,13 +844,6 @@ return (
 <>
 <button onClick={() => openZaloWithMsg(st.sdt, msg, notify)} title={`Gửi Zalo điểm ${activeExam.ten_ky_thi} tới ${st.sdt}`} className="px-2 py-1 rounded-lg bg-sky-600 text-white font-bold hover:bg-sky-700">💬 Zalo</button>
 <button onClick={() => openSmsWithMsg(st.sdt, msg, notify)} title={`Gửi SMS điểm ${activeExam.ten_ky_thi} tới ${st.sdt}`} className="px-2 py-1 rounded-lg bg-emerald-600 text-white font-bold hover:bg-emerald-700">✉️ SMS</button>
-<button
-onClick={() => openZaloWithMsg(st.sdt, buildAllExamsMessage(data.config.school_name, data.config.school_year, st, openExams, data.scores, data.rankings, data.display_settings), notify)}
-title="Gửi Zalo tổng hợp tất cả các kỳ thi đang mở"
-className="px-2 py-1 rounded-lg bg-indigo-600 text-white font-bold hover:bg-indigo-700"
->
-📨 Tất cả kỳ
-</button>
 </>
 ) : (
 <span className="text-[10px] text-slate-400">Chưa có SĐT</span>
@@ -1587,13 +1548,6 @@ title={st.sdt ? `Gửi SMS điểm ${activeExamObj.ten_ky_thi} tới ${st.sdt}` 
 className={`px-2 py-1 rounded-lg font-bold ${st.sdt ? "bg-emerald-600 text-white hover:bg-emerald-700" : "bg-slate-100 text-slate-500 hover:bg-slate-200"}`}
 >
 ✉️ SMS
-</button>
-<button
-onClick={() => st.sdt ? openZaloWithMsg(st.sdt, buildAllExamsMessage(data.config.school_name, data.config.school_year, st, data.exams, data.scores, data.rankings, data.display_settings), notify) : editStudentPhone(st)}
-title={st.sdt ? `Gửi Zalo tổng hợp tất cả các kỳ thi đã có điểm tới ${st.sdt}` : "Chưa có SĐT — bấm để thêm SĐT phụ huynh"}
-className={`px-2 py-1 rounded-lg font-bold ${st.sdt ? "bg-indigo-600 text-white hover:bg-indigo-700" : "bg-slate-100 text-slate-500 hover:bg-slate-200"}`}
->
-📨 Tất cả kỳ
 </button>
 </td>
 </tr>
