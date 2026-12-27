@@ -568,24 +568,35 @@ return (
 );
 }
 function StudentProgressChart({ exams, scores, rankings }) {
-const points = exams
-.filter((ex) => ex.trang_thai_mo === "MO" && rankings[ex.ma_ky_thi]?.avg != null)
-.map((ex) => {
-const getVal = (sub) => {
-const f = scores.find((s) => s.ma_ky_thi === ex.ma_ky_thi && s.mon_hoc === sub);
+const [chartMode, setChartMode] = useState("ALL");
+const openExams = exams.filter((ex) => ex.trang_thai_mo === "MO");
+const getVal = (exId, sub) => {
+const f = scores.find((s) => s.ma_ky_thi === exId && s.mon_hoc === sub);
 const n = f ? parseFloat(String(f.diem).replace(",", ".")) : NaN;
 return isNaN(n) ? null : n;
 };
-return {
+const subOrder = ["Toán", "Văn", ...ELECTIVE_SUBJECTS];
+const availSubjects = subOrder.filter((sub) => openExams.some((ex) => getVal(ex.ma_ky_thi, sub) !== null));
+const activeMode = chartMode === "ALL" || availSubjects.includes(chartMode) ? chartMode : "ALL";
+const points = activeMode === "ALL"
+? openExams
+.filter((ex) => rankings[ex.ma_ky_thi]?.avg != null)
+.map((ex) => ({
 id: ex.ma_ky_thi,
 label: ex.ten_ky_thi.replace("Học Kỳ ", "HK").replace("Khảo sát ", "KS "),
-avg: rankings[ex.ma_ky_thi].avg,
-toan: getVal("Toán"),
-van: getVal("Văn")
-};
-});
-if (!points.length) return null;
-const W = 640, H = 220, padL = 38, padR = 26, padT = 22, padB = 42;
+val: rankings[ex.ma_ky_thi].avg,
+toan: getVal(ex.ma_ky_thi, "Toán"),
+van: getVal(ex.ma_ky_thi, "Văn")
+}))
+: openExams
+.map((ex) => ({
+id: ex.ma_ky_thi,
+label: ex.ten_ky_thi.replace("Học Kỳ ", "HK").replace("Khảo sát ", "KS "),
+val: getVal(ex.ma_ky_thi, activeMode)
+}))
+.filter((p) => p.val !== null);
+if (!points.length && !availSubjects.length) return null;
+const W = 640, H = 220, padL = 38, padR = 26, padT = 24, padB = 42;
 const plotW = W - padL - padR;
 const plotH = H - padT - padB;
 const xPos = (idx) => (points.length === 1 ? padL + plotW / 2 : padL + (idx * plotW) / (points.length - 1));
@@ -597,20 +608,42 @@ return valid.map((pt, i) => `${i === 0 ? "M" : "L"}${pt.x.toFixed(1)},${pt.y.toF
 };
 let deltaBadge = null;
 if (points.length >= 2) {
-const diff = +(points[points.length - 1].avg - points[points.length - 2].avg).toFixed(2);
-if (diff > 0) deltaBadge = { text: `📈 Tiến bộ +${diff} ĐTB so với kỳ trước`, cls: "bg-emerald-50 text-emerald-700 border-emerald-200" };
-else if (diff < 0) deltaBadge = { text: `📉 Giảm ${Math.abs(diff)} ĐTB so với kỳ trước`, cls: "bg-amber-50 text-amber-800 border-amber-200" };
+const diff = +(points[points.length - 1].val - points[points.length - 2].val).toFixed(2);
+const unit = activeMode === "ALL" ? "ĐTB" : `đ môn ${activeMode}`;
+if (diff > 0) deltaBadge = { text: `📈 Tăng +${diff} ${unit} so với kỳ trước`, cls: "bg-emerald-50 text-emerald-700 border-emerald-200" };
+else if (diff < 0) deltaBadge = { text: `📉 Giảm ${Math.abs(diff)} ${unit} so với kỳ trước`, cls: "bg-amber-50 text-amber-800 border-amber-200" };
 else deltaBadge = { text: "✨ Giữ vững phong độ ổn định", cls: "bg-sky-50 text-sky-700 border-sky-200" };
 }
+const lineColor = activeMode === "ALL" ? "#4f46e5" : "#0284c7";
 return (
 <div className="pt-4 border-t border-slate-100 space-y-3">
 <div className="flex flex-wrap items-center justify-between gap-2">
 <div>
-<h3 className="font-bold text-slate-900 text-sm">📈 Biểu đồ tiến bộ qua các kỳ thi</h3>
-<p className="text-[11px] text-slate-500">So sánh Điểm trung bình 4 môn, Toán và Văn qua các kỳ đã công bố</p>
+<h3 className="font-bold text-slate-900 text-sm">
+📈 Biểu đồ so sánh qua các kỳ thi — {activeMode === "ALL" ? "Trung bình 4 môn" : `Môn ${activeMode}`}
+</h3>
+<p className="text-[11px] text-slate-500">Chọn môn bên dưới để xem biến động điểm từng môn qua các kỳ kiểm tra</p>
 </div>
 {deltaBadge && <span className={`text-xs font-bold px-3 py-1 rounded-full border ${deltaBadge.cls}`}>{deltaBadge.text}</span>}
 </div>
+<div className="flex flex-wrap gap-1.5 no-print">
+<button
+onClick={() => setChartMode("ALL")}
+className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition ${activeMode === "ALL" ? "bg-indigo-700 text-white border-indigo-700 shadow-sm" : "bg-white text-slate-700 border-slate-200 hover:border-indigo-400"}`}
+>
+📊 TB tổng 4 môn
+</button>
+{availSubjects.map((sub) => (
+<button
+key={sub}
+onClick={() => setChartMode(sub)}
+className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition ${activeMode === sub ? "bg-sky-700 text-white border-sky-700 shadow-sm" : "bg-white text-slate-700 border-slate-200 hover:border-sky-400"}`}
+>
+{sub}
+</button>
+))}
+</div>
+{points.length > 0 && (
 <div className="bg-slate-50/70 rounded-2xl border border-slate-200 p-2 sm:p-3 overflow-x-auto touch-scroll">
 <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto block">
 {[0, 2, 4, 6, 8, 10].map((tick) => {
@@ -622,28 +655,43 @@ return (
 </g>
 );
 })}
-{makePath("toan") && <path d={makePath("toan")} fill="none" stroke="#0284c7" strokeWidth="2.2" strokeDasharray="5 3" />}
-{makePath("van") && <path d={makePath("van")} fill="none" stroke="#059669" strokeWidth="2.2" strokeDasharray="5 3" />}
-{makePath("avg") && <path d={makePath("avg")} fill="none" stroke="#4f46e5" strokeWidth="3.2" />}
+{activeMode !== "ALL" && points.map((p, i) => {
+const cx = xPos(i);
+const barW = Math.min(36, Math.max(18, plotW / Math.max(points.length * 2.2, 4)));
+const y = yPos(p.val);
+return (
+<rect key={`b-${p.id}`} x={cx - barW / 2} y={y} width={barW} height={Math.max(0, padT + plotH - y)} rx="5" fill="#bae6fd" opacity="0.65" />
+);
+})}
+{activeMode === "ALL" && makePath("toan") && <path d={makePath("toan")} fill="none" stroke="#0284c7" strokeWidth="2.2" strokeDasharray="5 3" />}
+{activeMode === "ALL" && makePath("van") && <path d={makePath("van")} fill="none" stroke="#059669" strokeWidth="2.2" strokeDasharray="5 3" />}
+{makePath("val") && <path d={makePath("val")} fill="none" stroke={lineColor} strokeWidth="3.2" />}
 {points.map((p, i) => {
 const cx = xPos(i);
 return (
 <g key={p.id}>
-{p.toan != null && <circle cx={cx} cy={yPos(p.toan)} r="4" fill="#0284c7" stroke="#fff" strokeWidth="1.5" />}
-{p.van != null && <circle cx={cx} cy={yPos(p.van)} r="4" fill="#059669" stroke="#fff" strokeWidth="1.5" />}
-<circle cx={cx} cy={yPos(p.avg)} r="5.5" fill="#4f46e5" stroke="#fff" strokeWidth="2" />
-<text x={cx} y={yPos(p.avg) - 9} textAnchor="middle" fontSize="11" fontWeight="700" fill="#312e81">{p.avg}</text>
+{activeMode === "ALL" && p.toan != null && <circle cx={cx} cy={yPos(p.toan)} r="4" fill="#0284c7" stroke="#fff" strokeWidth="1.5" />}
+{activeMode === "ALL" && p.van != null && <circle cx={cx} cy={yPos(p.van)} r="4" fill="#059669" stroke="#fff" strokeWidth="1.5" />}
+<circle cx={cx} cy={yPos(p.val)} r="5.5" fill={lineColor} stroke="#fff" strokeWidth="2" />
+<text x={cx} y={yPos(p.val) - 9} textAnchor="middle" fontSize="11" fontWeight="700" fill="#0f172a">{p.val}</text>
 <text x={cx} y={H - 12} textAnchor="middle" fontSize="10.5" fontWeight="600" fill="#334155">{p.label}</text>
 </g>
 );
 })}
 </svg>
 <div className="flex flex-wrap items-center justify-center gap-4 text-[11px] font-semibold text-slate-600 mt-1">
+{activeMode === "ALL" ? (
+<>
 <span className="flex items-center gap-1.5"><span className="w-3 h-1 rounded bg-indigo-600 inline-block"></span> Điểm TB 4 môn</span>
 <span className="flex items-center gap-1.5"><span className="w-3 h-1 rounded bg-sky-600 inline-block"></span> Toán</span>
 <span className="flex items-center gap-1.5"><span className="w-3 h-1 rounded bg-emerald-600 inline-block"></span> Văn</span>
+</>
+) : (
+<span className="flex items-center gap-1.5"><span className="w-3 h-1 rounded bg-sky-600 inline-block"></span> Điểm môn {activeMode} qua các kỳ</span>
+)}
 </div>
 </div>
+)}
 </div>
 );
 }
@@ -2171,6 +2219,180 @@ return (
 </table>
 </div>
 </div>
+<AdminCrossExamChart
+exams={data.exams}
+scores={data.scores}
+grade={grade}
+gradeStudents={gradeStudents}
+classNames={classNames}
+/>
+</div>
+);
+}
+function AdminCrossExamChart({ exams, scores, grade, gradeStudents, classNames }) {
+const [chartMode, setChartMode] = useState("ALL");
+const [chartClass, setChartClass] = useState("ALL");
+useEffect(() => {
+if (chartClass !== "ALL" && !classNames.includes(chartClass)) setChartClass("ALL");
+}, [grade, classNames.join(",")]);
+const targetStudents = chartClass === "ALL" ? gradeStudents : gradeStudents.filter((s) => s.lop === chartClass);
+const idSet = {};
+targetStudents.forEach((s) => { idSet[s.ma_hs] = true; });
+const gradeExams = exams.filter((ex) => {
+const scope = String(ex.khoi_ap_dung || "6,7,8,9").split(",").map((x) => x.trim());
+return scope.includes(grade);
+});
+const avgOfSub = (exId, sub) => {
+const vals = [];
+scores.forEach((s) => {
+if (s.ma_ky_thi !== exId || s.mon_hoc !== sub || !idSet[s.ma_hs]) return;
+const n = parseFloat(String(s.diem || "").replace(",", "."));
+if (!isNaN(n)) vals.push(n);
+});
+return vals.length ? +(vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(2) : null;
+};
+const avgOfExam4 = (ex) => {
+const subs = getExamSubjects(ex);
+const vals = [];
+scores.forEach((s) => {
+if (s.ma_ky_thi !== ex.ma_ky_thi || !subs.includes(s.mon_hoc) || !idSet[s.ma_hs]) return;
+const n = parseFloat(String(s.diem || "").replace(",", "."));
+if (!isNaN(n)) vals.push(n);
+});
+return vals.length ? +(vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(2) : null;
+};
+const subOrder = ["Toán", "Văn", ...ELECTIVE_SUBJECTS];
+const availSubjects = subOrder.filter((sub) => gradeExams.some((ex) => avgOfSub(ex.ma_ky_thi, sub) !== null));
+const activeMode = chartMode === "ALL" || availSubjects.includes(chartMode) ? chartMode : "ALL";
+const points = activeMode === "ALL"
+? gradeExams
+.map((ex) => ({
+id: ex.ma_ky_thi,
+label: ex.ten_ky_thi.replace("Học Kỳ ", "HK").replace("Khảo sát ", "KS "),
+val: avgOfExam4(ex),
+toan: avgOfSub(ex.ma_ky_thi, "Toán"),
+van: avgOfSub(ex.ma_ky_thi, "Văn")
+}))
+.filter((p) => p.val !== null)
+: gradeExams
+.map((ex) => ({
+id: ex.ma_ky_thi,
+label: ex.ten_ky_thi.replace("Học Kỳ ", "HK").replace("Khảo sát ", "KS "),
+val: avgOfSub(ex.ma_ky_thi, activeMode)
+}))
+.filter((p) => p.val !== null);
+const W = 680, H = 230, padL = 38, padR = 28, padT = 24, padB = 44;
+const plotW = W - padL - padR;
+const plotH = H - padT - padB;
+const xPos = (idx) => (points.length === 1 ? padL + plotW / 2 : padL + (idx * plotW) / (points.length - 1));
+const yPos = (val) => padT + plotH - (Math.max(0, Math.min(10, val)) / 10) * plotH;
+const makePath = (key) => {
+const valid = points.map((p, i) => ({ x: xPos(i), y: p[key] != null ? yPos(p[key]) : null })).filter((pt) => pt.y != null);
+if (valid.length < 2) return "";
+return valid.map((pt, i) => `${i === 0 ? "M" : "L"}${pt.x.toFixed(1)},${pt.y.toFixed(1)}`).join(" ");
+};
+let deltaBadge = null;
+if (points.length >= 2) {
+const diff = +(points[points.length - 1].val - points[points.length - 2].val).toFixed(2);
+const lbl = activeMode === "ALL" ? "TB 4 môn" : `TB môn ${activeMode}`;
+if (diff > 0) deltaBadge = { text: `📈 Tăng +${diff} ${lbl} so với kỳ trước`, cls: "bg-emerald-50 text-emerald-700 border-emerald-200" };
+else if (diff < 0) deltaBadge = { text: `📉 Giảm ${Math.abs(diff)} ${lbl} so với kỳ trước`, cls: "bg-amber-50 text-amber-800 border-amber-200" };
+else deltaBadge = { text: "✨ Ổn định so với kỳ trước", cls: "bg-sky-50 text-sky-700 border-sky-200" };
+}
+const lineColor = activeMode === "ALL" ? "#4f46e5" : "#0284c7";
+return (
+<div className="print-card bg-white rounded-2xl border border-slate-200 p-3 sm:p-5 space-y-3.5 shadow-sm">
+<div className="flex flex-wrap items-center justify-between gap-2">
+<div>
+<h3 className="font-extrabold text-xs sm:text-base uppercase text-slate-900">
+📈 BIỂU ĐỒ SO SÁNH QUA CÁC KỲ KIỂM TRA — {chartClass === "ALL" ? `KHỐI ${grade}` : `LỚP ${chartClass}`}
+</h3>
+<p className="text-[11px] text-slate-500">
+{activeMode === "ALL" ? "Điểm trung bình tổng 4 môn qua các kỳ kiểm tra (kèm đường Toán & Văn)" : `Điểm trung bình môn ${activeMode} qua các kỳ kiểm tra`}
+</p>
+</div>
+<div className="flex flex-wrap items-center gap-2">
+{deltaBadge && <span className={`text-xs font-bold px-3 py-1 rounded-full border ${deltaBadge.cls}`}>{deltaBadge.text}</span>}
+<select
+value={chartClass}
+onChange={(e) => setChartClass(e.target.value)}
+className="no-print px-2.5 py-1.5 text-xs font-bold rounded-xl border border-slate-200 bg-slate-50 text-slate-800"
+>
+<option value="ALL">Toàn Khối {grade}</option>
+{classNames.map((c) => <option key={c} value={c}>Riêng lớp {c}</option>)}
+</select>
+</div>
+</div>
+<div className="flex flex-wrap gap-1.5 no-print">
+<button
+onClick={() => setChartMode("ALL")}
+className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition ${activeMode === "ALL" ? "bg-indigo-700 text-white border-indigo-700 shadow-sm" : "bg-slate-50 text-slate-700 border-slate-200 hover:border-indigo-400"}`}
+>
+📊 TB tổng 4 môn
+</button>
+{availSubjects.map((sub) => (
+<button
+key={sub}
+onClick={() => setChartMode(sub)}
+className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition ${activeMode === sub ? "bg-sky-700 text-white border-sky-700 shadow-sm" : "bg-slate-50 text-slate-700 border-slate-200 hover:border-sky-400"}`}
+>
+{sub}
+</button>
+))}
+</div>
+{!points.length ? (
+<div className="p-8 text-center text-xs text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+Chưa có dữ liệu điểm các kỳ kiểm tra cho {chartClass === "ALL" ? `Khối ${grade}` : `Lớp ${chartClass}`}.
+</div>
+) : (
+<div className="bg-slate-50/70 rounded-2xl border border-slate-200 p-2 sm:p-3 overflow-x-auto touch-scroll">
+<svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto block">
+{[0, 2, 4, 6, 8, 10].map((tick) => {
+const y = yPos(tick);
+return (
+<g key={tick}>
+<line x1={padL} y1={y} x2={W - padR} y2={y} stroke="#e2e8f0" strokeDasharray="3 3" />
+<text x={padL - 8} y={y + 4} textAnchor="end" fontSize="10" fill="#64748b">{tick}</text>
+</g>
+);
+})}
+{activeMode !== "ALL" && points.map((p, i) => {
+const cx = xPos(i);
+const barW = Math.min(38, Math.max(18, plotW / Math.max(points.length * 2.2, 4)));
+const y = yPos(p.val);
+return (
+<rect key={`ab-${p.id}`} x={cx - barW / 2} y={y} width={barW} height={Math.max(0, padT + plotH - y)} rx="5" fill="#bae6fd" opacity="0.65" />
+);
+})}
+{activeMode === "ALL" && makePath("toan") && <path d={makePath("toan")} fill="none" stroke="#0284c7" strokeWidth="2.2" strokeDasharray="5 3" />}
+{activeMode === "ALL" && makePath("van") && <path d={makePath("van")} fill="none" stroke="#059669" strokeWidth="2.2" strokeDasharray="5 3" />}
+{makePath("val") && <path d={makePath("val")} fill="none" stroke={lineColor} strokeWidth="3.2" />}
+{points.map((p, i) => {
+const cx = xPos(i);
+return (
+<g key={p.id}>
+{activeMode === "ALL" && p.toan != null && <circle cx={cx} cy={yPos(p.toan)} r="4" fill="#0284c7" stroke="#fff" strokeWidth="1.5" />}
+{activeMode === "ALL" && p.van != null && <circle cx={cx} cy={yPos(p.van)} r="4" fill="#059669" stroke="#fff" strokeWidth="1.5" />}
+<circle cx={cx} cy={yPos(p.val)} r="5.5" fill={lineColor} stroke="#fff" strokeWidth="2" />
+<text x={cx} y={yPos(p.val) - 9} textAnchor="middle" fontSize="11" fontWeight="700" fill="#0f172a">{p.val.toFixed(2)}</text>
+<text x={cx} y={H - 12} textAnchor="middle" fontSize="10.5" fontWeight="600" fill="#334155">{p.label}</text>
+</g>
+);
+})}
+</svg>
+<div className="flex flex-wrap items-center justify-center gap-4 text-[11px] font-semibold text-slate-600 mt-1">
+{activeMode === "ALL" ? (
+<>
+<span className="flex items-center gap-1.5"><span className="w-3 h-1 rounded bg-indigo-600 inline-block"></span> TB tổng 4 môn</span>
+<span className="flex items-center gap-1.5"><span className="w-3 h-1 rounded bg-sky-600 inline-block"></span> TB Toán</span>
+<span className="flex items-center gap-1.5"><span className="w-3 h-1 rounded bg-emerald-600 inline-block"></span> TB Văn</span>
+</>
+) : (
+<span className="flex items-center gap-1.5"><span className="w-3 h-1 rounded bg-sky-600 inline-block"></span> TB môn {activeMode} qua các kỳ</span>
+)}
+</div>
+</div>
+)}
 </div>
 );
 }
