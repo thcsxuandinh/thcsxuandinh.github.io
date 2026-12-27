@@ -848,6 +848,7 @@ return (
 );
 }
 function GvcnClassRankingView({ data, openExams, onSelectStudent, notify }) {
+const [examFilter, setExamFilter] = useState("ALL"); // "ALL" or specific ma_ky_thi
 const [mode, setMode] = useState("TOTAL"); // "TOTAL" or subject name
 const [subView, setSubView] = useState("grade"); // "grade" | "students"
 const [sortBy, setSortBy] = useState("LATEST_RANK"); // "LATEST_RANK" | "OVERALL_RANK" | "IMPROVED" | "STT"
@@ -858,10 +859,13 @@ return (
 <div className="bg-white rounded-3xl border border-slate-200 p-10 text-center space-y-3 shadow-sm">
 <div className="text-5xl">🔒</div>
 <h2 className="text-lg font-extrabold text-slate-900">Hiện chưa có kỳ thi nào được mở</h2>
-<p className="text-sm text-slate-500">Khi nhà trường mở các kỳ kiểm tra, bảng xếp hạng từng môn và tổng điểm qua các kỳ sẽ tự động hiển thị tại đây.</p>
+<p className="text-sm text-slate-500">Khi nhà trường mở các kỳ kiểm tra, bảng xếp hạng lớp theo Khối và tiến bộ học sinh sẽ tự động hiển thị tại đây.</p>
 </div>
 );
 }
+const activeExamFilter = examFilter === "ALL" || openExams.some((e) => e.ma_ky_thi === examFilter) ? examFilter : "ALL";
+const scopedExams = activeExamFilter === "ALL" ? openExams : openExams.filter((e) => e.ma_ky_thi === activeExamFilter);
+const singleExamObj = activeExamFilter !== "ALL" ? scopedExams[0] : null;
 const subOrder = ["Toán", "Văn", ...ELECTIVE_SUBJECTS];
 const scoreMap = {};
 (data.scores || []).forEach((s) => {
@@ -869,7 +873,7 @@ const n = parseFloat(String(s.diem).replace(",", "."));
 if (!isNaN(n)) scoreMap[`${s.ma_hs}|${s.ma_ky_thi}|${s.mon_hoc}`] = n;
 });
 const availSubjects = subOrder.filter((sub) =>
-openExams.some((ex) => data.students.some((st) => scoreMap[`${st.ma_hs}|${ex.ma_ky_thi}|${sub}`] !== undefined))
+scopedExams.some((ex) => data.students.some((st) => scoreMap[`${st.ma_hs}|${ex.ma_ky_thi}|${sub}`] !== undefined))
 );
 const activeMode = mode === "TOTAL" || availSubjects.includes(mode) ? mode : "TOTAL";
 const getVal = (ma_hs, exId) => {
@@ -880,7 +884,7 @@ return rk && rk.total != null ? Number(rk.total) : null;
 const v = scoreMap[`${ma_hs}|${exId}|${activeMode}`];
 return v !== undefined ? v : null;
 };
-const relevantExams = openExams.filter((ex) => data.students.some((st) => getVal(st.ma_hs, ex.ma_ky_thi) !== null));
+const relevantExams = scopedExams.filter((ex) => data.students.some((st) => getVal(st.ma_hs, ex.ma_ky_thi) !== null));
 const ranksByExam = {};
 const avgByExam = {};
 relevantExams.forEach((ex) => {
@@ -1034,27 +1038,58 @@ return (
 <div className="print-card bg-white rounded-3xl border border-slate-200 p-4 sm:p-6 shadow-sm space-y-4">
 <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-3">
 <div>
-<p className="text-xs font-bold uppercase text-purple-800">{data.config.school_name} • Lớp {data.gvcn.lop}</p>
+<p className="text-xs font-bold uppercase text-purple-800">{data.config.school_name} • Lớp {data.gvcn.lop} ({khoiLabel})</p>
 <h2 className="text-base sm:text-lg font-extrabold text-slate-900 mt-0.5">
-🏆 XẾP HẠNG &amp; TIẾN BỘ QUA CÁC KỲ THI — {activeMode === "TOTAL" ? "TỔNG ĐIỂM (4 MÔN)" : `MÔN ${activeMode.toUpperCase()}`}
+🏆 XẾP HẠNG &amp; TIẾN BỘ — {singleExamObj ? singleExamObj.ten_ky_thi.toUpperCase() : "SO SÁNH QUA CÁC KỲ THI"}
 </h2>
-<p className="text-xs text-slate-500">Theo dõi thứ hạng từng môn hoặc tổng điểm của từng học sinh lớp {data.gvcn.lop} qua {relevantExams.length} kỳ kiểm tra đang mở.</p>
 </div>
 <div className="flex flex-wrap items-center gap-1.5 no-print">
-<button onClick={exportRankingExcel} className="px-3 py-2 text-xs font-bold rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white">
-📊 Xuất Excel Xếp Hạng
+<button onClick={exportRankingExcel} className="px-3 py-1.5 text-xs font-bold rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white">
+📊 Xuất Excel
 </button>
-<button onClick={() => window.print()} className="px-3 py-2 text-xs font-bold rounded-xl bg-slate-900 hover:bg-slate-700 text-white">
+<button onClick={() => window.print()} className="px-3 py-1.5 text-xs font-bold rounded-xl bg-slate-900 hover:bg-slate-700 text-white">
 🖨️ In A4
 </button>
 </div>
 </div>
+<div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 no-print">
+<div className="flex items-center gap-2 bg-slate-50 p-1.5 rounded-2xl border border-slate-200">
+<span className="text-[11px] font-extrabold text-slate-600 pl-2 whitespace-nowrap">📅 Kỳ thi:</span>
+<select
+value={activeExamFilter}
+onChange={(e) => setExamFilter(e.target.value)}
+className="flex-1 px-2.5 py-1.5 text-xs font-bold rounded-xl border border-purple-200 bg-white text-purple-950 focus:outline-none focus:ring-2 focus:ring-purple-400"
+>
+<option value="ALL">📋 Tất cả các kỳ đang mở ({openExams.length} kỳ)</option>
+{openExams.map((ex) => (
+<option key={ex.ma_ky_thi} value={ex.ma_ky_thi}>🎯 Riêng kỳ: {ex.ten_ky_thi}</option>
+))}
+</select>
+</div>
+<div className="grid grid-cols-2 gap-1.5 bg-slate-100 p-1.5 rounded-2xl">
+<button
+type="button"
+onClick={() => setSubView("grade")}
+className={`px-2.5 py-1.5 rounded-xl text-xs font-extrabold transition text-center ${subView === "grade" ? "bg-emerald-700 text-white shadow-sm" : "text-slate-700 hover:bg-white/70"}`}
+>
+🏅 Hạng lớp / {khoiLabel}
+</button>
+<button
+type="button"
+onClick={() => setSubView("students")}
+className={`px-2.5 py-1.5 rounded-xl text-xs font-extrabold transition text-center ${subView === "students" ? "bg-purple-900 text-white shadow-sm" : "text-slate-700 hover:bg-white/70"}`}
+>
+👥 Tiến bộ HS ({data.students.length})
+</button>
+</div>
+</div>
+{(activeExamFilter === "ALL" || subView === "students") && (
 <div className="flex flex-wrap items-center gap-1.5 bg-slate-50 p-2 rounded-2xl border border-slate-200 no-print">
-<span className="text-[11px] font-extrabold text-slate-500 px-2">Chọn mục xếp hạng:</span>
+<span className="text-[11px] font-extrabold text-slate-500 px-1.5">Môn:</span>
 <button
 type="button"
 onClick={() => setMode("TOTAL")}
-className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${activeMode === "TOTAL" ? "bg-purple-900 text-white shadow-sm" : "bg-white text-slate-700 border border-slate-200 hover:border-purple-400"}`}
+className={`px-2.5 py-1 rounded-xl text-xs font-bold transition ${activeMode === "TOTAL" ? "bg-purple-900 text-white shadow-sm" : "bg-white text-slate-700 border border-slate-200 hover:border-purple-400"}`}
 >
 🏆 Tổng điểm (4 môn)
 </button>
@@ -1063,112 +1098,115 @@ className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${activeMode ===
 key={sub}
 type="button"
 onClick={() => setMode(sub)}
-className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${activeMode === sub ? "bg-sky-700 text-white shadow-sm" : "bg-white text-slate-700 border border-slate-200 hover:border-sky-400"}`}
+className={`px-2.5 py-1 rounded-xl text-xs font-bold transition ${activeMode === sub ? "bg-sky-700 text-white shadow-sm" : "bg-white text-slate-700 border border-slate-200 hover:border-sky-400"}`}
 >
 {sub}
 </button>
 ))}
 </div>
-<div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
-<div className="p-3 rounded-2xl bg-indigo-50/70 border border-indigo-200">
-<div className="text-[11px] font-semibold text-indigo-700">TB lớp &amp; Hạng {khoiLabel} ({latestExam ? latestExam.ten_ky_thi.replace("Học Kỳ ", "HK") : "—"})</div>
-<div className="flex items-baseline flex-wrap gap-2 mt-0.5">
-<span className="text-xl font-extrabold text-indigo-900">{latestAvg !== null ? latestAvg : "—"}</span>
-{latestGradeRk && (
-<span className="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-600 text-white">
-🏅 #{latestGradeRk.rank}/{latestGradeRk.total_classes} {khoiLabel}
-</span>
 )}
-{avgDiff !== null && (
-<span className={`text-[11px] font-extrabold ${avgDiff > 0 ? "text-emerald-700" : avgDiff < 0 ? "text-rose-700" : "text-slate-500"}`}>
-{avgDiff > 0 ? `▲ +${avgDiff}` : avgDiff < 0 ? `▼ ${avgDiff}` : "➖ 0"}
-</span>
-)}
-</div>
-</div>
-<div className="p-3 rounded-2xl bg-amber-50/70 border border-amber-200">
-<div className="text-[11px] font-semibold text-amber-800">🥇 Hạng 1 kỳ mới nhất</div>
-<div className="text-sm font-extrabold text-slate-900 truncate mt-0.5">{top1 ? top1.st.ho_ten : "—"}</div>
-<div className="text-[11px] font-bold text-amber-700">{top1 ? `Điểm: ${top1.latest.val}` : "Chưa có dữ liệu"}</div>
-</div>
-<div className="p-3 rounded-2xl bg-emerald-50/70 border border-emerald-200">
-<div className="text-[11px] font-semibold text-emerald-800">🚀 Tiến bộ nổi bật</div>
-<div className="text-sm font-extrabold text-slate-900 truncate mt-0.5">{mostImproved ? mostImproved.st.ho_ten : "—"}</div>
-<div className="text-[11px] font-bold text-emerald-700">
-{mostImproved ? `Tăng ${mostImproved.diffRank > 0 ? `+${mostImproved.diffRank} bậc` : ""}${mostImproved.diffRank > 0 && mostImproved.diffVal > 0 ? " • " : ""}${mostImproved.diffVal > 0 ? `+${mostImproved.diffVal}đ` : ""}` : "Cần ≥ 2 kỳ thi"}
-</div>
-</div>
-<button
-type="button"
-onClick={() => { setSubView("students"); setOnlyDropped((v) => !v); }}
-className={`p-3 rounded-2xl border text-left transition ${onlyDropped && subView === "students" ? "bg-rose-600 text-white border-rose-600 shadow-sm" : "bg-rose-50/70 border-rose-200 hover:border-rose-400"}`}
->
-<div className={`text-[11px] font-semibold ${onlyDropped && subView === "students" ? "text-rose-100" : "text-rose-700"}`}>📉 Tụt hạng / giảm điểm</div>
-<div className={`text-xl font-extrabold mt-0.5 ${onlyDropped && subView === "students" ? "text-white" : "text-rose-800"}`}>{droppedCount} <span className={`text-xs font-semibold ${onlyDropped && subView === "students" ? "text-rose-100" : "text-rose-600"}`}>HS</span></div>
-<div className={`text-[10px] font-bold ${onlyDropped && subView === "students" ? "text-white" : "text-rose-600"}`}>{onlyDropped && subView === "students" ? "Đang lọc (bấm bỏ lọc)" : "Bấm để lọc nhanh"}</div>
-</button>
-</div>
-<div className="grid grid-cols-2 gap-2 bg-slate-100 p-1.5 rounded-2xl no-print">
-<button
-type="button"
-onClick={() => setSubView("grade")}
-className={`px-3 py-2 rounded-xl text-xs font-extrabold transition text-center ${subView === "grade" ? "bg-emerald-700 text-white shadow-sm" : "text-slate-700 hover:bg-white/70"}`}
->
-🏅 Xếp hạng lớp {data.gvcn.lop} trong {khoiLabel}
-</button>
-<button
-type="button"
-onClick={() => setSubView("students")}
-className={`px-3 py-2 rounded-xl text-xs font-extrabold transition text-center ${subView === "students" ? "bg-purple-900 text-white shadow-sm" : "text-slate-700 hover:bg-white/70"}`}
->
-👥 Xếp hạng từng học sinh ({data.students.length} HS)
-</button>
-</div>
 {subView === "grade" && (
 <div className="space-y-4">
-{gradeRankRows.length > 0 ? (
+{singleExamObj ? (
+(() => {
+const exGradeObj = data.class_grade_rankings?.[singleExamObj.ma_ky_thi] || {};
+const subjectKeys = ["TOTAL", ...getExamSubjects(singleExamObj)].filter((k) => exGradeObj[k]);
+return subjectKeys.length > 0 ? (
 <div className="bg-emerald-50/40 rounded-2xl border border-emerald-200 p-3.5 space-y-2">
 <div className="flex flex-wrap items-center justify-between gap-2">
 <h3 className="text-xs font-extrabold text-emerald-950">
-🏅 Xếp hạng lớp {data.gvcn.lop} theo {khoiLabel} qua các kỳ thi ({activeMode === "TOTAL" ? "Tổng điểm 4 môn" : `Môn ${activeMode}`})
+🏅 Xếp hạng lớp {data.gvcn.lop} trong {khoiLabel} theo từng môn — {singleExamObj.ten_ky_thi}
 </h3>
-<span className="text-[11px] text-emerald-800 font-semibold">So sánh điểm TB lớp {data.gvcn.lop} với mặt bằng chung toàn {khoiLabel}</span>
+<span className="text-[11px] text-emerald-800 font-semibold">Xem đủ Tổng 4 môn &amp; từng môn thi trong 1 bảng</span>
 </div>
 <div className="overflow-x-auto">
 <table className="w-full text-xs text-left bg-white border border-emerald-200 rounded-xl overflow-hidden">
 <thead className="bg-emerald-900 text-white uppercase text-[11px]">
 <tr>
-<th className="p-2">Kỳ kiểm tra</th>
-<th className="p-2 text-center">TB lớp {data.gvcn.lop}</th>
-<th className="p-2 text-center">TB toàn {khoiLabel}</th>
-<th className="p-2 text-center">So với TB {khoiLabel}</th>
-<th className="p-2 text-center bg-emerald-950">Hạng lớp / {khoiLabel}</th>
-{gradeRankRows.length >= 2 && <th className="p-2 text-center">Biến động hạng {khoiLabel}</th>}
+<th className="p-2">Môn / Tổng</th>
+<th className="p-2 text-center whitespace-nowrap">TB lớp {data.gvcn.lop}</th>
+<th className="p-2 text-center whitespace-nowrap">TB {khoiLabel}</th>
+<th className="p-2 text-center whitespace-nowrap">So với Khối</th>
+<th className="p-2 text-center bg-emerald-950 whitespace-nowrap">Hạng / {khoiLabel}</th>
 </tr>
 </thead>
 <tbody className="divide-y divide-emerald-100">
-{gradeRankRows.map(({ ex, info, rankDelta }) => (
-<tr key={ex.ma_ky_thi} className="hover:bg-emerald-50/40">
-<td className="p-2 font-bold text-slate-900">{ex.ten_ky_thi}</td>
+{subjectKeys.map((k) => {
+const info = exGradeObj[k];
+const isTot = k === "TOTAL";
+return (
+<tr key={k} className={isTot ? "bg-amber-50/50 font-bold" : "hover:bg-emerald-50/40"}>
+<td className="p-2 font-bold text-slate-900 whitespace-nowrap">{isTot ? "🏆 Tổng điểm (4 môn)" : k}</td>
 <td className="p-2 text-center font-extrabold text-indigo-900">{info.class_avg}</td>
 <td className="p-2 text-center font-semibold text-slate-600">{info.grade_avg != null ? info.grade_avg : "—"}</td>
-<td className="p-2 text-center font-extrabold">
+<td className="p-2 text-center font-extrabold whitespace-nowrap">
 {info.diff_vs_grade != null ? (
 <span className={info.diff_vs_grade > 0 ? "text-emerald-700" : info.diff_vs_grade < 0 ? "text-rose-700" : "text-slate-500"}>
 {info.diff_vs_grade > 0 ? `▲ +${info.diff_vs_grade}` : info.diff_vs_grade < 0 ? `▼ ${info.diff_vs_grade}` : "➖ 0"}
 </span>
 ) : "—"}
 </td>
-<td className="p-2 text-center bg-emerald-50/60">
-<span className={`px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${info.rank === 1 ? "bg-amber-400 text-amber-950" : info.rank <= 3 ? "bg-emerald-600 text-white" : "bg-sky-100 text-sky-800"}`}>
-Hạng #{info.rank} / {info.total_classes} lớp
+<td className="p-2 text-center bg-emerald-50/60 whitespace-nowrap">
+<span className={`px-2 py-0.5 rounded-full text-[11px] font-extrabold whitespace-nowrap ${info.rank === 1 ? "bg-amber-400 text-amber-950" : info.rank <= 3 ? "bg-emerald-600 text-white" : "bg-sky-100 text-sky-800"}`}>
+#{info.rank}/{info.total_classes} lớp
+</span>
+</td>
+</tr>
+);
+})}
+</tbody>
+</table>
+</div>
+</div>
+) : (
+<div className="p-6 text-center text-xs text-slate-400 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
+Kỳ {singleExamObj.ten_ky_thi} chưa có điểm của lớp {data.gvcn.lop}.
+</div>
+);
+})()
+) : gradeRankRows.length > 0 ? (
+<div className="bg-emerald-50/40 rounded-2xl border border-emerald-200 p-3.5 space-y-2">
+<div className="flex flex-wrap items-center justify-between gap-2">
+<h3 className="text-xs font-extrabold text-emerald-950">
+🏅 Xếp hạng lớp {data.gvcn.lop} trong {khoiLabel} qua các kỳ — {activeMode === "TOTAL" ? "Tổng điểm 4 môn" : `Môn ${activeMode}`}
+</h3>
+<span className="text-[11px] text-emerald-800 font-semibold">So sánh TB lớp với mặt bằng chung {khoiLabel}</span>
+</div>
+<div className="overflow-x-auto">
+<table className="w-full text-xs text-left bg-white border border-emerald-200 rounded-xl overflow-hidden">
+<thead className="bg-emerald-900 text-white uppercase text-[11px]">
+<tr>
+<th className="p-2">Kỳ kiểm tra</th>
+<th className="p-2 text-center whitespace-nowrap">TB lớp {data.gvcn.lop}</th>
+<th className="p-2 text-center whitespace-nowrap">TB {khoiLabel}</th>
+<th className="p-2 text-center whitespace-nowrap">So với Khối</th>
+<th className="p-2 text-center bg-emerald-950 whitespace-nowrap">Hạng / {khoiLabel}</th>
+{gradeRankRows.length >= 2 && <th className="p-2 text-center whitespace-nowrap">Biến động</th>}
+</tr>
+</thead>
+<tbody className="divide-y divide-emerald-100">
+{gradeRankRows.map(({ ex, info, rankDelta }) => (
+<tr key={ex.ma_ky_thi} className="hover:bg-emerald-50/40">
+<td className="p-2 font-bold text-slate-900 whitespace-nowrap">{ex.ten_ky_thi}</td>
+<td className="p-2 text-center font-extrabold text-indigo-900">{info.class_avg}</td>
+<td className="p-2 text-center font-semibold text-slate-600">{info.grade_avg != null ? info.grade_avg : "—"}</td>
+<td className="p-2 text-center font-extrabold whitespace-nowrap">
+{info.diff_vs_grade != null ? (
+<span className={info.diff_vs_grade > 0 ? "text-emerald-700" : info.diff_vs_grade < 0 ? "text-rose-700" : "text-slate-500"}>
+{info.diff_vs_grade > 0 ? `▲ +${info.diff_vs_grade}` : info.diff_vs_grade < 0 ? `▼ ${info.diff_vs_grade}` : "➖ 0"}
+</span>
+) : "—"}
+</td>
+<td className="p-2 text-center bg-emerald-50/60 whitespace-nowrap">
+<span className={`px-2 py-0.5 rounded-full text-[11px] font-extrabold whitespace-nowrap ${info.rank === 1 ? "bg-amber-400 text-amber-950" : info.rank <= 3 ? "bg-emerald-600 text-white" : "bg-sky-100 text-sky-800"}`}>
+#{info.rank}/{info.total_classes} lớp
 </span>
 </td>
 {gradeRankRows.length >= 2 && (
-<td className="p-2 text-center font-extrabold text-[11px]">
+<td className="p-2 text-center font-extrabold text-[11px] whitespace-nowrap">
 {rankDelta !== null ? (
 <span className={rankDelta > 0 ? "text-emerald-700" : rankDelta < 0 ? "text-rose-700" : "text-slate-500"}>
-{rankDelta > 0 ? `▲ +${rankDelta} bậc` : rankDelta < 0 ? `▼ ${rankDelta} bậc` : "➖ Giữ hạng"}
+{rankDelta > 0 ? `▲ +${rankDelta}` : rankDelta < 0 ? `▼ ${rankDelta}` : "➖ 0"}
 </span>
 ) : <span className="text-slate-300">—</span>}
 </td>
@@ -1184,7 +1222,7 @@ Hạng #{info.rank} / {info.total_classes} lớp
 Chưa có dữ liệu xếp hạng theo {khoiLabel} cho mục này.
 </div>
 )}
-{chartPts.length >= 2 && (
+{activeExamFilter === "ALL" && chartPts.length >= 2 && (
 <div className="bg-slate-50/70 rounded-2xl border border-slate-200 p-3">
 <div className="text-[11px] font-bold text-slate-600 mb-1">📈 Diễn biến điểm trung bình lớp {data.gvcn.lop} qua các kỳ ({activeMode === "TOTAL" ? "Tổng 4 môn" : `Môn ${activeMode}`})</div>
 <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-36 sm:h-40 overflow-visible">
@@ -1216,6 +1254,37 @@ return (
 )}
 {subView === "students" && (
 <div className="space-y-3">
+<div className={`grid gap-2.5 ${relevantExams.length >= 2 ? "grid-cols-2 lg:grid-cols-3" : "grid-cols-2"}`}>
+<div className="p-3 rounded-2xl bg-amber-50/70 border border-amber-200">
+<div className="text-[11px] font-semibold text-amber-800">🥇 Hạng 1 ({latestExam ? latestExam.ten_ky_thi.replace("Học Kỳ ", "HK") : "—"})</div>
+<div className="text-sm font-extrabold text-slate-900 truncate mt-0.5">{top1 ? top1.st.ho_ten : "—"}</div>
+<div className="text-[11px] font-bold text-amber-700">{top1 ? `Điểm: ${top1.latest.val}` : "Chưa có dữ liệu"}</div>
+</div>
+{relevantExams.length >= 2 ? (
+<>
+<div className="p-3 rounded-2xl bg-emerald-50/70 border border-emerald-200">
+<div className="text-[11px] font-semibold text-emerald-800">🚀 Tiến bộ nổi bật</div>
+<div className="text-sm font-extrabold text-slate-900 truncate mt-0.5">{mostImproved ? mostImproved.st.ho_ten : "—"}</div>
+<div className="text-[11px] font-bold text-emerald-700">
+{mostImproved ? `Tăng ${mostImproved.diffRank > 0 ? `+${mostImproved.diffRank} bậc` : ""}${mostImproved.diffRank > 0 && mostImproved.diffVal > 0 ? " • " : ""}${mostImproved.diffVal > 0 ? `+${mostImproved.diffVal}đ` : ""}` : "Ổn định"}
+</div>
+</div>
+<button
+type="button"
+onClick={() => setOnlyDropped((v) => !v)}
+className={`col-span-2 lg:col-span-1 p-3 rounded-2xl border text-left transition ${onlyDropped ? "bg-rose-600 text-white border-rose-600 shadow-sm" : "bg-rose-50/70 border-rose-200 hover:border-rose-400"}`}
+>
+<div className={`text-[11px] font-semibold ${onlyDropped ? "text-rose-100" : "text-rose-700"}`}>📉 Tụt hạng / giảm điểm</div>
+<div className={`text-lg font-extrabold mt-0.5 ${onlyDropped ? "text-white" : "text-rose-800"}`}>{droppedCount} HS <span className={`text-[10px] font-bold ${onlyDropped ? "text-rose-100" : "text-rose-600"}`}>({onlyDropped ? "bấm bỏ lọc" : "bấm lọc nhanh"})</span></div>
+</button>
+</>
+) : (
+<div className="p-3 rounded-2xl bg-indigo-50/70 border border-indigo-200">
+<div className="text-[11px] font-semibold text-indigo-700">TB lớp {data.gvcn.lop}</div>
+<div className="text-xl font-extrabold text-indigo-900 mt-0.5">{latestAvg !== null ? latestAvg : "—"}</div>
+</div>
+)}
+</div>
 <div className="flex flex-wrap items-center justify-between gap-2 no-print">
 <div className="flex flex-wrap items-center gap-2">
 <span className="text-xs font-bold text-slate-600">Sắp xếp:</span>
@@ -1389,8 +1458,8 @@ return (
 <p className="text-xs text-purple-200">GVCN: <b>{data.gvcn.ho_ten}</b> • Lớp <b>{data.gvcn.lop}</b> ({data.students.length} HS)</p>
 </div>
 </button>
-<div className="flex flex-wrap items-center gap-2">
-<button onClick={() => setShowGvFeedback(true)} className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-rose-500/20 text-rose-100 border border-rose-400/30 hover:bg-rose-500/30 inline-flex items-center gap-1.5">
+<div className="flex items-center gap-1 sm:gap-2 w-full sm:w-auto justify-between sm:justify-end">
+<button onClick={() => setShowGvFeedback(true)} className="px-2 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold rounded-lg bg-rose-500/20 text-rose-100 border border-rose-400/30 hover:bg-rose-500/30 inline-flex items-center gap-1 whitespace-nowrap">
 <span>📩 Phản hồi</span>
 {(data.feedbacks || []).filter((f) => f.trang_thai !== "DA_XU_LY").length > 0 && (
 <span className="px-1.5 py-0.5 text-[10px] font-extrabold rounded-full bg-rose-600 text-white">
@@ -1398,16 +1467,16 @@ return (
 </span>
 )}
 </button>
-<button onClick={() => setShowQr(true)} className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white/10 hover:bg-white/20">📱 Mã QR</button>
+<button onClick={() => setShowQr(true)} className="px-2 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold rounded-lg bg-white/10 hover:bg-white/20 whitespace-nowrap">📱 Mã QR</button>
 <button
 onClick={() => setShowPwd(true)}
 title={data.using_default_pwd ? `Đang dùng mật khẩu mặc định — nên đổi mật khẩu mới để bảo mật dữ liệu lớp ${data.gvcn.lop}` : "Đổi mật khẩu cá nhân"}
-className={`px-3 py-1.5 text-xs rounded-lg inline-flex items-center gap-1.5 transition ${data.using_default_pwd ? "font-bold bg-amber-400 text-amber-950 hover:bg-amber-300 shadow-sm" : "font-semibold bg-white/10 hover:bg-white/20"}`}
+className={`px-2 sm:px-3 py-1.5 text-[11px] sm:text-xs rounded-lg inline-flex items-center gap-1 transition whitespace-nowrap ${data.using_default_pwd ? "font-bold bg-amber-400 text-amber-950 hover:bg-amber-300 shadow-sm" : "font-semibold bg-white/10 hover:bg-white/20"}`}
 >
-<span>🔑 Đổi mật khẩu</span>
-{data.using_default_pwd && <span className="w-2 h-2 rounded-full bg-rose-600 animate-pulse inline-block"></span>}
+<span>🔑 Đổi MK</span>
+{data.using_default_pwd && <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-rose-600 animate-pulse inline-block"></span>}
 </button>
-<button onClick={onLogout} className="px-3 py-1.5 text-xs font-bold rounded-lg bg-rose-600 hover:bg-rose-700">Đăng xuất</button>
+<button onClick={onLogout} className="px-2 sm:px-3 py-1.5 text-[11px] sm:text-xs font-bold rounded-lg bg-rose-600 hover:bg-rose-700 whitespace-nowrap">Đăng xuất</button>
 </div>
 </div>
 </header>
