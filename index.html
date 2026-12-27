@@ -1058,6 +1058,7 @@ const [filterGrade, setFilterGrade] = useState("ALL");
 const [filterClass, setFilterClass] = useState("ALL");
 const [scoreSearch, setScoreSearch] = useState("");
 const [examSearch, setExamSearch] = useState("");
+const [examGroup, setExamGroup] = useState("HK1"); // "HK1" | "HK2" | "KS9" | "OPEN" | "ALL"
 const [gvcnSearch, setGvcnSearch] = useState("");
 const [studentClassFilter, setStudentClassFilter] = useState("ALL");
 const [studentSearch, setStudentSearch] = useState("");
@@ -1491,69 +1492,115 @@ className="px-3.5 py-2 text-xs font-bold rounded-xl bg-slate-100 text-slate-800 
 <button onClick={() => setShowAddExam(true)} className="px-3.5 py-2 text-xs font-bold rounded-xl bg-sky-700 text-white hover:bg-sky-800">+ Thêm kỳ thi</button>
 </div>
 </div>
-<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-{data.exams.filter((ex) => !examSearch.trim() || (ex.ma_ky_thi + " " + ex.ten_ky_thi + " " + ex.mon_3 + " " + ex.mon_4).toLowerCase().includes(examSearch.trim().toLowerCase())).map((ex) => {
+{(() => {
+const classifyExamGroup = (ex) => {
+const id = String(ex.ma_ky_thi || "").toUpperCase();
+if (String(ex.khoi_ap_dung || "").trim() === "9" || id.startsWith("KS9")) return "KS9";
+if (id.includes("2") || id.includes("HK2") || id.includes("CK2") || id.includes("GK2")) return "HK2";
+return "HK1";
+};
+const cHk1 = data.exams.filter((e) => classifyExamGroup(e) === "HK1").length;
+const cHk2 = data.exams.filter((e) => classifyExamGroup(e) === "HK2").length;
+const cKs9 = data.exams.filter((e) => classifyExamGroup(e) === "KS9").length;
+const cOpen = data.exams.filter((e) => e.trang_thai_mo === "MO").length;
+const visibleExams = data.exams.filter((ex) => {
+if (examSearch.trim()) {
+return (ex.ma_ky_thi + " " + ex.ten_ky_thi + " " + ex.mon_3 + " " + ex.mon_4).toLowerCase().includes(examSearch.trim().toLowerCase());
+}
+if (examGroup === "ALL") return true;
+if (examGroup === "OPEN") return ex.trang_thai_mo === "MO";
+return classifyExamGroup(ex) === examGroup;
+});
+return (
+<>
+<div className="flex flex-wrap items-center gap-1.5">
+{[
+["HK1", `📚 Học Kỳ I (${cHk1})`],
+["HK2", `📘 Học Kỳ II (${cHk2})`],
+["KS9", `🎯 Khảo Sát Khối 9 (${cKs9})`],
+["OPEN", `🟢 Đang mở (${cOpen})`],
+["ALL", `📋 Tất cả (${data.exams.length})`]
+].map(([gid, glbl]) => (
+<button
+key={gid}
+onClick={() => { setExamGroup(gid); setExamSearch(""); }}
+className={`px-3.5 py-1.5 rounded-xl text-xs font-bold border transition ${examGroup === gid && !examSearch.trim() ? (gid === "OPEN" ? "bg-emerald-600 text-white border-emerald-600 shadow-sm" : "bg-sky-700 text-white border-sky-700 shadow-sm") : "bg-white text-slate-700 border-slate-200 hover:border-sky-400"}`}
+>
+{glbl}
+</button>
+))}
+</div>
+<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+{visibleExams.map((ex) => {
 const open = ex.trang_thai_mo === "MO";
 const isK9Only = String(ex.khoi_ap_dung || "").trim() === "9";
 const cnt = data.score_counts?.[ex.ma_ky_thi] || 0;
 return (
-<div key={ex.ma_ky_thi} className={`bg-white rounded-2xl p-5 border shadow-sm space-y-3 ${open ? "border-emerald-300" : "border-slate-200"}`}>
-<div className="flex items-start justify-between gap-3">
+<div key={ex.ma_ky_thi} className={`bg-white rounded-2xl p-4 border shadow-sm flex flex-col justify-between gap-3 ${open ? "border-emerald-300 ring-1 ring-emerald-100" : "border-slate-200"}`}>
+<div className="flex items-start justify-between gap-2">
 <div>
-<div className="flex items-center gap-1.5">
-<span className="text-xs font-bold px-2 py-0.5 rounded bg-slate-900 text-white">{ex.ma_ky_thi}</span>
-<span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${isK9Only ? "bg-purple-100 text-purple-800" : "bg-sky-100 text-sky-800"}`}>
-{isK9Only ? "Riêng Khối 9" : `Khối ${ex.khoi_ap_dung || "6,7,8,9"}`}
+<div className="flex flex-wrap items-center gap-1">
+<span className="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-900 text-white">{ex.ma_ky_thi}</span>
+<span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${isK9Only ? "bg-purple-100 text-purple-800" : "bg-sky-100 text-sky-800"}`}>
+{isK9Only ? "Khối 9" : `K${ex.khoi_ap_dung || "6,7,8,9"}`}
 </span>
-<span className="text-[11px] text-slate-400">• {cnt} đầu điểm</span>
+<span className="text-[10px] text-slate-400">• {cnt} điểm</span>
 </div>
-<h3 className="font-bold text-slate-900 text-base mt-1.5">{ex.ten_ky_thi}</h3>
+<h3 className="font-bold text-slate-900 text-sm mt-1.5">{ex.ten_ky_thi}</h3>
 </div>
 <button
 onClick={() => updateExam(ex, { trang_thai_mo: open ? "DONG" : "MO" }, open ? `🔒 Đã ĐÓNG kỳ thi "${ex.ten_ky_thi}"` : `🔓 Đã MỞ kỳ thi "${ex.ten_ky_thi}"`)}
-className={`shrink-0 px-3.5 py-2 rounded-full text-xs font-extrabold transition shadow-sm ${open ? "bg-emerald-600 hover:bg-emerald-700 text-white" : "bg-rose-600 hover:bg-rose-700 text-white"}`}
+className={`shrink-0 px-3 py-1.5 rounded-full text-[11px] font-extrabold transition shadow-sm ${open ? "bg-emerald-600 hover:bg-emerald-700 text-white" : "bg-rose-600 hover:bg-rose-700 text-white"}`}
 >
-{open ? "🔓 ĐANG MỞ" : "🔒 ĐANG ĐÓNG"}
+{open ? "🔓 MỞ" : "🔒 ĐÓNG"}
 </button>
 </div>
-<div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-<div className="text-[11px] font-bold text-slate-600">4 môn thi của kỳ này:</div>
-<div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-<div className="px-2 py-1.5 rounded-lg bg-slate-200 text-slate-700 font-bold text-center">1. Toán</div>
-<div className="px-2 py-1.5 rounded-lg bg-slate-200 text-slate-700 font-bold text-center">2. Văn</div>
-<select value={ex.mon_3 || "Tiếng Anh"} onChange={(e) => updateExam(ex, { mon_3: e.target.value }, `Đã đổi Môn 3 thành ${e.target.value}`)} className="px-2 py-1.5 rounded-lg border border-sky-300 bg-white font-semibold text-sky-900">
-{ELECTIVE_SUBJECTS.map((s) => <option key={s} value={s} disabled={s === ex.mon_4}>{s}</option>)}
+<div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+<div className="text-[10px] font-bold text-slate-500 uppercase">4 môn thi: Toán, Văn & 2 môn chọn</div>
+<div className="grid grid-cols-2 gap-1.5 text-xs">
+<select value={ex.mon_3 || "Tiếng Anh"} onChange={(e) => updateExam(ex, { mon_3: e.target.value }, `Đã đổi Môn 3 thành ${e.target.value}`)} className="px-2 py-1 rounded-lg border border-sky-300 bg-white font-semibold text-sky-900 text-xs">
+{ELECTIVE_SUBJECTS.map((s) => <option key={s} value={s} disabled={s === ex.mon_4}>3. {s}</option>)}
 </select>
-<select value={ex.mon_4 || "LS&ĐL"} onChange={(e) => updateExam(ex, { mon_4: e.target.value }, `Đã đổi Môn 4 thành ${e.target.value}`)} className="px-2 py-1.5 rounded-lg border border-sky-300 bg-white font-semibold text-sky-900">
-{ELECTIVE_SUBJECTS.map((s) => <option key={s} value={s} disabled={s === ex.mon_3}>{s}</option>)}
+<select value={ex.mon_4 || "LS&ĐL"} onChange={(e) => updateExam(ex, { mon_4: e.target.value }, `Đã đổi Môn 4 thành ${e.target.value}`)} className="px-2 py-1 rounded-lg border border-sky-300 bg-white font-semibold text-sky-900 text-xs">
+{ELECTIVE_SUBJECTS.map((s) => <option key={s} value={s} disabled={s === ex.mon_3}>4. {s}</option>)}
 </select>
 </div>
 </div>
-<div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+<div className="flex items-center justify-between gap-1.5 pt-0.5">
 <input
 defaultValue={ex.thong_bao_khi_dong}
+title="Thông báo khi kỳ thi đóng"
 onBlur={(e) => { if (e.target.value !== ex.thong_bao_khi_dong) updateExam(ex, { thong_bao_khi_dong: e.target.value }, "Đã lưu thông báo!"); }}
-className="flex-1 min-w-[140px] px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 focus:bg-white"
+className="flex-1 min-w-[80px] px-2 py-1.5 text-[11px] rounded-lg border border-slate-200 bg-slate-50 focus:bg-white"
 />
 {open && (
 <button
 onClick={() => { setFilterExam(ex.ma_ky_thi); setFilterGrade("ALL"); setFilterClass("ALL"); setScoreSubTab("exam"); setTab("scores"); }}
-className="shrink-0 px-3 py-1.5 text-xs font-bold rounded-lg bg-sky-700 text-white hover:bg-sky-800 shadow-sm"
+className="shrink-0 px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-sky-700 text-white hover:bg-sky-800 shadow-sm"
 >
-✏️ Nhập điểm
+✏️ Nhập
 </button>
 )}
 <button
 onClick={() => clearExamScores(ex)}
-className="shrink-0 px-3 py-1.5 text-xs font-bold rounded-lg bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100"
+title="Xóa điểm kỳ này"
+className="shrink-0 px-2 py-1.5 text-[11px] font-bold rounded-lg bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100"
 >
-🗑️ Xóa điểm kỳ này
+🗑️
 </button>
 </div>
 </div>
 );
 })}
+{!visibleExams.length && (
+<div className="col-span-full p-8 text-center text-xs text-slate-400 bg-white rounded-2xl border border-dashed border-slate-200">
+Không có kỳ thi nào trong nhóm này.
 </div>
+)}
+</div>
+</>
+);
+})()}
 </div>
 )}
 {tab === "scores" && (
