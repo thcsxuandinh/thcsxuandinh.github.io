@@ -226,7 +226,7 @@ return (
 <h1 className="text-xl font-extrabold tracking-wide uppercase text-white">{publicInfo.school_name}</h1>
 <p className="text-xs text-sky-100 mt-1">Năm học {publicInfo.school_year}</p>
 </div>
-<form onSubmit={submit} className="p-6 space-y-4">
+<form onSubmit={submit} autoComplete="off" className="p-6 space-y-4">
 {publicInfo.notice?.enabled && publicInfo.notice?.text && (
 <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 leading-relaxed">
 <span className="font-extrabold">📢 Thông báo nhà trường: </span>
@@ -236,11 +236,11 @@ return (
 {err && <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 font-medium">⚠️ {err}</div>}
 <div>
 <label className="block text-xs font-semibold text-slate-600 mb-1">Tên tài khoản (Họ tên viết liền không dấu)</label>
-<input value={taiKhoan} onChange={(e) => setTaiKhoan(e.target.value)} required placeholder="VD: donguyenlinhan, nguyenthihoa hoặc admin" className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500" />
+<input name="login_account_field" autoComplete="off" value={taiKhoan} onChange={(e) => setTaiKhoan(e.target.value)} required placeholder="VD: donguyenlinhan, nguyenthihoa hoặc admin" className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500" />
 </div>
 <div>
 <label className="block text-xs font-semibold text-slate-600 mb-1">Mật khẩu</label>
-<input type="password" value={matKhau} onChange={(e) => setMatKhau(e.target.value)} required placeholder="Nhập mật khẩu..." className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500" />
+<input name="login_pass_field" autoComplete="new-password" type="password" value={matKhau} onChange={(e) => setMatKhau(e.target.value)} required placeholder="Nhập mật khẩu..." className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500" />
 </div>
 <button disabled={busy} type="submit" className="w-full py-3 rounded-xl bg-sky-700 hover:bg-sky-800 text-white font-bold text-sm transition shadow">
 {busy ? "Đang xác thực..." : "Đăng nhập xem điểm"}
@@ -2229,62 +2229,89 @@ classNames={classNames}
 </div>
 );
 }
+const CLASS_LINE_COLORS = [
+"#0284c7", "#dc2626", "#059669", "#7c3aed", "#d97706", "#db2777",
+"#0891b2", "#4f46e5", "#65a30d", "#ea580c", "#9333ea", "#0d9488",
+"#2563eb", "#e11d48", "#16a34a", "#ca8a04"
+];
 function AdminCrossExamChart({ exams, scores, grade, gradeStudents, classNames }) {
 const [chartMode, setChartMode] = useState("ALL");
-const [chartClass, setChartClass] = useState("ALL");
+const [chartClass, setChartClass] = useState("ALL"); // "ALL" | "COMPARE" | "<className>"
 useEffect(() => {
-if (chartClass !== "ALL" && !classNames.includes(chartClass)) setChartClass("ALL");
+if (chartClass !== "ALL" && chartClass !== "COMPARE" && !classNames.includes(chartClass)) setChartClass("ALL");
 }, [grade, classNames.join(",")]);
-const targetStudents = chartClass === "ALL" ? gradeStudents : gradeStudents.filter((s) => s.lop === chartClass);
-const idSet = {};
-targetStudents.forEach((s) => { idSet[s.ma_hs] = true; });
 const gradeExams = exams.filter((ex) => {
 const scope = String(ex.khoi_ap_dung || "6,7,8,9").split(",").map((x) => x.trim());
 return scope.includes(grade);
 });
-const avgOfSub = (exId, sub) => {
+const makeIdSet = (list) => {
+const m = {};
+list.forEach((s) => { m[s.ma_hs] = true; });
+return m;
+};
+const avgOfSubForIds = (exId, sub, ids) => {
 const vals = [];
 scores.forEach((s) => {
-if (s.ma_ky_thi !== exId || s.mon_hoc !== sub || !idSet[s.ma_hs]) return;
+if (s.ma_ky_thi !== exId || s.mon_hoc !== sub || !ids[s.ma_hs]) return;
 const n = parseFloat(String(s.diem || "").replace(",", "."));
 if (!isNaN(n)) vals.push(n);
 });
 return vals.length ? +(vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(2) : null;
 };
-const avgOfExam4 = (ex) => {
+const avgOfExam4ForIds = (ex, ids) => {
 const subs = getExamSubjects(ex);
 const vals = [];
 scores.forEach((s) => {
-if (s.ma_ky_thi !== ex.ma_ky_thi || !subs.includes(s.mon_hoc) || !idSet[s.ma_hs]) return;
+if (s.ma_ky_thi !== ex.ma_ky_thi || !subs.includes(s.mon_hoc) || !ids[s.ma_hs]) return;
 const n = parseFloat(String(s.diem || "").replace(",", "."));
 if (!isNaN(n)) vals.push(n);
 });
 return vals.length ? +(vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(2) : null;
 };
+const allGradeIds = makeIdSet(gradeStudents);
 const subOrder = ["Toán", "Văn", ...ELECTIVE_SUBJECTS];
-const availSubjects = subOrder.filter((sub) => gradeExams.some((ex) => avgOfSub(ex.ma_ky_thi, sub) !== null));
+const availSubjects = subOrder.filter((sub) => gradeExams.some((ex) => avgOfSubForIds(ex.ma_ky_thi, sub, allGradeIds) !== null));
 const activeMode = chartMode === "ALL" || availSubjects.includes(chartMode) ? chartMode : "ALL";
+const isCompare = chartClass === "COMPARE";
+const targetIds = chartClass === "ALL" || isCompare
+? allGradeIds
+: makeIdSet(gradeStudents.filter((s) => s.lop === chartClass));
 const points = activeMode === "ALL"
 ? gradeExams
 .map((ex) => ({
 id: ex.ma_ky_thi,
 label: ex.ten_ky_thi.replace("Học Kỳ ", "HK").replace("Khảo sát ", "KS "),
-val: avgOfExam4(ex),
-toan: avgOfSub(ex.ma_ky_thi, "Toán"),
-van: avgOfSub(ex.ma_ky_thi, "Văn")
+val: avgOfExam4ForIds(ex, targetIds),
+toan: avgOfSubForIds(ex.ma_ky_thi, "Toán", targetIds),
+van: avgOfSubForIds(ex.ma_ky_thi, "Văn", targetIds)
 }))
 .filter((p) => p.val !== null)
 : gradeExams
 .map((ex) => ({
 id: ex.ma_ky_thi,
 label: ex.ten_ky_thi.replace("Học Kỳ ", "HK").replace("Khảo sát ", "KS "),
-val: avgOfSub(ex.ma_ky_thi, activeMode)
+val: avgOfSubForIds(ex.ma_ky_thi, activeMode, targetIds)
 }))
 .filter((p) => p.val !== null);
-const W = 680, H = 230, padL = 38, padR = 28, padT = 24, padB = 44;
+const compareExams = gradeExams.filter((ex) =>
+activeMode === "ALL" ? avgOfExam4ForIds(ex, allGradeIds) !== null : avgOfSubForIds(ex.ma_ky_thi, activeMode, allGradeIds) !== null
+);
+const compareSeries = isCompare
+? classNames.map((cls, ci) => {
+const cIds = makeIdSet(gradeStudents.filter((s) => s.lop === cls));
+const vals = compareExams.map((ex) =>
+activeMode === "ALL" ? avgOfExam4ForIds(ex, cIds) : avgOfSubForIds(ex.ma_ky_thi, activeMode, cIds)
+);
+const nonNull = vals.filter((v) => v !== null);
+const delta = nonNull.length >= 2 ? +(nonNull[nonNull.length - 1] - nonNull[nonNull.length - 2]).toFixed(2) : null;
+return { lop: cls, color: CLASS_LINE_COLORS[ci % CLASS_LINE_COLORS.length], vals, delta };
+})
+: [];
+const W = 680, H = 240, padL = 38, padR = 46, padT = 24, padB = 44;
 const plotW = W - padL - padR;
 const plotH = H - padT - padB;
-const xPos = (idx) => (points.length === 1 ? padL + plotW / 2 : padL + (idx * plotW) / (points.length - 1));
+const xCount = isCompare ? compareExams.length : points.length;
+const xPos = (idx) => (xCount <= 1 ? padL + plotW / 2 : padL + (idx * plotW) / (xCount - 1));
 const yPos = (val) => padT + plotH - (Math.max(0, Math.min(10, val)) / 10) * plotH;
 const makePath = (key) => {
 const valid = points.map((p, i) => ({ x: xPos(i), y: p[key] != null ? yPos(p[key]) : null })).filter((pt) => pt.y != null);
@@ -2292,7 +2319,7 @@ if (valid.length < 2) return "";
 return valid.map((pt, i) => `${i === 0 ? "M" : "L"}${pt.x.toFixed(1)},${pt.y.toFixed(1)}`).join(" ");
 };
 let deltaBadge = null;
-if (points.length >= 2) {
+if (!isCompare && points.length >= 2) {
 const diff = +(points[points.length - 1].val - points[points.length - 2].val).toFixed(2);
 const lbl = activeMode === "ALL" ? "TB 4 môn" : `TB môn ${activeMode}`;
 if (diff > 0) deltaBadge = { text: `📈 Tăng +${diff} ${lbl} so với kỳ trước`, cls: "bg-emerald-50 text-emerald-700 border-emerald-200" };
@@ -2305,10 +2332,12 @@ return (
 <div className="flex flex-wrap items-center justify-between gap-2">
 <div>
 <h3 className="font-extrabold text-xs sm:text-base uppercase text-slate-900">
-📈 BIỂU ĐỒ SO SÁNH QUA CÁC KỲ KIỂM TRA — {chartClass === "ALL" ? `KHỐI ${grade}` : `LỚP ${chartClass}`}
+📈 BIỂU ĐỒ SO SÁNH QUA CÁC KỲ KIỂM TRA — {isCompare ? `SO SÁNH CÁC LỚP KHỐI ${grade}` : (chartClass === "ALL" ? `KHỐI ${grade}` : `LỚP ${chartClass}`)}
 </h3>
 <p className="text-[11px] text-slate-500">
-{activeMode === "ALL" ? "Điểm trung bình tổng 4 môn qua các kỳ kiểm tra (kèm đường Toán & Văn)" : `Điểm trung bình môn ${activeMode} qua các kỳ kiểm tra`}
+{isCompare
+? `So sánh điểm trung bình ${activeMode === "ALL" ? "tổng 4 môn" : `môn ${activeMode}`} giữa các lớp Khối ${grade} qua các kỳ thi`
+: (activeMode === "ALL" ? "Điểm trung bình tổng 4 môn qua các kỳ kiểm tra (kèm đường Toán & Văn)" : `Điểm trung bình môn ${activeMode} qua các kỳ kiểm tra`)}
 </p>
 </div>
 <div className="flex flex-wrap items-center gap-2">
@@ -2316,9 +2345,10 @@ return (
 <select
 value={chartClass}
 onChange={(e) => setChartClass(e.target.value)}
-className="no-print px-2.5 py-1.5 text-xs font-bold rounded-xl border border-slate-200 bg-slate-50 text-slate-800"
+className="no-print px-2.5 py-1.5 text-xs font-bold rounded-xl border border-indigo-300 bg-indigo-50 text-indigo-950"
 >
 <option value="ALL">Toàn Khối {grade}</option>
+<option value="COMPARE">🏫 So sánh giữa các lớp Khối {grade}</option>
 {classNames.map((c) => <option key={c} value={c}>Riêng lớp {c}</option>)}
 </select>
 </div>
@@ -2340,7 +2370,88 @@ className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition ${activeM
 </button>
 ))}
 </div>
-{!points.length ? (
+{isCompare ? (
+!compareExams.length ? (
+<div className="p-8 text-center text-xs text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+Chưa có dữ liệu điểm các kỳ kiểm tra để so sánh giữa các lớp Khối {grade}.
+</div>
+) : (
+<div className="space-y-3">
+<div className="bg-slate-50/70 rounded-2xl border border-slate-200 p-2 sm:p-3 overflow-x-auto touch-scroll">
+<svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto block">
+{[0, 2, 4, 6, 8, 10].map((tick) => {
+const y = yPos(tick);
+return (
+<g key={tick}>
+<line x1={padL} y1={y} x2={W - padR} y2={y} stroke="#e2e8f0" strokeDasharray="3 3" />
+<text x={padL - 8} y={y + 4} textAnchor="end" fontSize="10" fill="#64748b">{tick}</text>
+</g>
+);
+})}
+{compareExams.map((ex, i) => (
+<text key={ex.ma_ky_thi} x={xPos(i)} y={H - 12} textAnchor="middle" fontSize="10.5" fontWeight="600" fill="#334155">
+{ex.ten_ky_thi.replace("Học Kỳ ", "HK").replace("Khảo sát ", "KS ")}
+</text>
+))}
+{compareSeries.map((sr) => {
+const validPts = sr.vals.map((v, i) => (v !== null ? { x: xPos(i), y: yPos(v), v } : null)).filter(Boolean);
+if (!validPts.length) return null;
+const pathD = validPts.length >= 2 ? validPts.map((pt, i) => `${i === 0 ? "M" : "L"}${pt.x.toFixed(1)},${pt.y.toFixed(1)}`).join(" ") : "";
+const lastPt = validPts[validPts.length - 1];
+return (
+<g key={sr.lop}>
+{pathD && <path d={pathD} fill="none" stroke={sr.color} strokeWidth="2.4" opacity="0.9" />}
+{validPts.map((pt, pi) => (
+<circle key={pi} cx={pt.x} cy={pt.y} r="4" fill={sr.color} stroke="#fff" strokeWidth="1.5">
+<title>{`${sr.lop}: ${pt.v.toFixed(2)}`}</title>
+</circle>
+))}
+<text x={lastPt.x + 7} y={lastPt.y + 3.5} fontSize="9.5" fontWeight="700" fill={sr.color}>{sr.lop}</text>
+</g>
+);
+})}
+</svg>
+<div className="flex flex-wrap items-center justify-center gap-3 text-[11px] font-bold text-slate-700 mt-1.5">
+{compareSeries.map((sr) => (
+<span key={sr.lop} className="inline-flex items-center gap-1">
+<span className="w-2.5 h-2.5 rounded-full inline-block" style={{ backgroundColor: sr.color }}></span>
+{sr.lop}
+</span>
+))}
+</div>
+</div>
+<div className="overflow-x-auto touch-scroll">
+<table className="w-full text-xs text-center border-collapse border border-slate-300">
+<thead className="bg-slate-900 text-white">
+<tr>
+<th className="p-2 border border-slate-700 text-left">Lớp</th>
+{compareExams.map((ex) => (
+<th key={ex.ma_ky_thi} className="p-2 border border-slate-700">{ex.ten_ky_thi.replace("Học Kỳ ", "HK").replace("Khảo sát ", "KS ")}</th>
+))}
+<th className="p-2 border border-slate-700 bg-indigo-900">So với kỳ trước</th>
+</tr>
+</thead>
+<tbody className="divide-y divide-slate-200">
+{compareSeries.map((sr) => (
+<tr key={sr.lop} className="hover:bg-slate-50">
+<td className="p-1.5 border border-slate-200 text-left font-bold text-slate-900 inline-flex items-center gap-1.5">
+<span className="w-2.5 h-2.5 rounded-full inline-block shrink-0" style={{ backgroundColor: sr.color }}></span>
+{sr.lop}
+</td>
+{sr.vals.map((v, i) => (
+<td key={i} className="p-1.5 border border-slate-200 font-semibold text-slate-800">{v !== null ? v.toFixed(2) : "—"}</td>
+))}
+<td className={`p-1.5 border border-slate-200 font-extrabold ${sr.delta > 0 ? "text-emerald-700" : sr.delta < 0 ? "text-amber-700" : "text-slate-400"}`}>
+{sr.delta === null ? "—" : sr.delta > 0 ? `+${sr.delta.toFixed(2)}` : sr.delta.toFixed(2)}
+</td>
+</tr>
+))}
+</tbody>
+</table>
+</div>
+</div>
+)
+) : !points.length ? (
 <div className="p-8 text-center text-xs text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">
 Chưa có dữ liệu điểm các kỳ kiểm tra cho {chartClass === "ALL" ? `Khối ${grade}` : `Lớp ${chartClass}`}.
 </div>
