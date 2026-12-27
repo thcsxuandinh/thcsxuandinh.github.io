@@ -403,18 +403,18 @@ className={`px-3 py-1.5 text-xs rounded-lg inline-flex items-center gap-1.5 tran
 </header>
 <main className="max-w-5xl mx-auto px-2.5 sm:px-4 pt-4 sm:pt-6 space-y-4 sm:space-y-5">
 {txOpenSems.length > 0 && (
-<div className="flex flex-wrap gap-2 no-print">
+<div className="grid grid-cols-2 gap-2 bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm no-print">
 <button
 onClick={() => setPortalView("exams")}
-className={`px-4 py-2 rounded-xl text-xs font-bold border transition ${portalView === "exams" ? "bg-sky-700 text-white border-sky-700 shadow" : "bg-white text-slate-700 border-slate-200 hover:border-sky-400"}`}
+className={`px-3 py-2.5 rounded-xl text-xs font-extrabold transition text-center ${portalView === "exams" ? "bg-sky-700 text-white shadow-sm" : "bg-slate-50 text-slate-700 hover:bg-slate-100"}`}
 >
 🏆 Điểm Các Kỳ Thi
 </button>
 <button
 onClick={() => setPortalView("tx")}
-className={`px-4 py-2 rounded-xl text-xs font-bold border transition ${portalView === "tx" ? "bg-indigo-700 text-white border-indigo-700 shadow" : "bg-white text-slate-700 border-slate-200 hover:border-indigo-400"}`}
+className={`px-3 py-2.5 rounded-xl text-xs font-extrabold transition text-center ${portalView === "tx" ? "bg-indigo-700 text-white shadow-sm" : "bg-slate-50 text-slate-700 hover:bg-slate-100"}`}
 >
-📚 Điểm Thường Xuyên & 8 Môn ({txOpenSems.map((s) => (s === "HK1" ? "HK I" : s === "HK2" ? "HK II" : "Cả Năm")).join(", ")})
+📚 Điểm TX 8 Môn ({txOpenSems.map((s) => (s === "HK1" ? "HK I" : s === "HK2" ? "HK II" : "Cả Năm")).join(", ")})
 </button>
 </div>
 )}
@@ -559,9 +559,14 @@ Học sinh: <b>{data.user.ho_ten}</b> • SBD: <b>{data.user.sbd || data.user.ma
 </p>
 </div>
 <div className="flex flex-wrap gap-2 no-print">
-{data.display_settings?.allow_feedback && (
-<button onClick={() => setShowFeedback(true)} className="px-3.5 py-2 text-xs font-bold rounded-xl bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200">
-📩 Báo sai sót điểm
+{(data.display_settings?.allow_feedback || (data.my_feedbacks || []).length > 0) && (
+<button onClick={() => setShowFeedback(true)} className="px-3.5 py-2 text-xs font-bold rounded-xl bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200 inline-flex items-center gap-1.5">
+<span>📩 Báo sai sót điểm</span>
+{(data.my_feedbacks || []).length > 0 && (
+<span className="px-1.5 py-0.5 text-[10px] font-extrabold rounded-full bg-amber-700 text-white">
+{(data.my_feedbacks || []).length}
+</span>
+)}
 </button>
 )}
 <button onClick={() => window.print()} className="px-4 py-2 text-xs font-bold rounded-xl bg-slate-900 text-white hover:bg-slate-700">
@@ -569,6 +574,29 @@ Học sinh: <b>{data.user.ho_ten}</b> • SBD: <b>{data.user.sbd || data.user.ma
 </button>
 </div>
 </div>
+{(() => {
+const curIdx = openExams.findIndex((e) => e.ma_ky_thi === activeExam?.ma_ky_thi);
+if (curIdx <= 0 || !ranking) return null;
+let prevEx = null;
+let prevRk = null;
+for (let i = curIdx - 1; i >= 0; i--) {
+const cand = openExams[i];
+if (data.rankings?.[cand.ma_ky_thi]) { prevEx = cand; prevRk = data.rankings[cand.ma_ky_thi]; break; }
+}
+if (!prevEx || !prevRk) return null;
+const diff = +(ranking.total - prevRk.total).toFixed(2);
+const cls = diff > 0 ? "bg-emerald-50 text-emerald-800 border-emerald-200" : diff < 0 ? "bg-amber-50 text-amber-900 border-amber-200" : "bg-sky-50 text-sky-800 border-sky-200";
+const txt = diff > 0
+? `▲ Tăng +${diff} tổng điểm so với ${prevEx.ten_ky_thi}`
+: diff < 0
+? `▼ Giảm ${Math.abs(diff)} tổng điểm so với ${prevEx.ten_ky_thi}`
+: `➖ Tổng điểm bằng kỳ ${prevEx.ten_ky_thi}`;
+return (
+<div className={`px-3.5 py-2 rounded-xl border text-xs font-bold inline-flex items-center gap-2 ${cls}`}>
+<span>{txt}</span>
+</div>
+);
+})()}
 {(() => {
 const showAvg = data.display_settings?.show_exam_avg !== false;
 const showRankGrade = data.display_settings?.show_exam_rank_grade !== false;
@@ -639,12 +667,52 @@ return (
 )}
 </main>
 {showPwd && <ChangePasswordModal token={token} onClose={() => { setShowPwd(false); load(); }} notify={notify} />}
+{previewStudent && activeExam && (() => {
+const stScores = (data.scores || []).filter((s) => s.ma_hs === previewStudent.ma_hs);
+const stRankings = {};
+openExams.forEach((ex) => { if (data.rankings?.[ex.ma_ky_thi]?.[previewStudent.ma_hs]) stRankings[ex.ma_ky_thi] = data.rankings[ex.ma_ky_thi][previewStudent.ma_hs]; });
+const curRk = stRankings[activeExam.ma_ky_thi];
+return (
+<Modal title={`👤 Hồ sơ điểm — ${previewStudent.ho_ten} (${previewStudent.sbd || previewStudent.ma_hs})`} onClose={() => setPreviewStudent(null)}>
+<div className="space-y-3 text-xs">
+<div className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+<div>
+<div className="font-extrabold text-slate-900 text-sm">{previewStudent.ho_ten}</div>
+<div className="text-slate-500">Lớp {previewStudent.lop} • SBD: {previewStudent.sbd || previewStudent.ma_hs}{previewStudent.ngay_sinh ? ` • NS: ${previewStudent.ngay_sinh}` : ""}{previewStudent.sdt ? ` • SĐT PH: ${previewStudent.sdt}` : ""}</div>
+</div>
+{curRk && (
+<div className="text-right">
+<div className="font-extrabold text-sky-800 text-base">Tổng: {curRk.total} (TB: {curRk.avg})</div>
+<div className="text-[11px] text-amber-700 font-bold">🏆 Hạng lớp: #{curRk.rank_class}/{curRk.total_in_class} • Hạng khối: #{curRk.rank_grade}/{curRk.total_in_grade}</div>
+</div>
+)}
+</div>
+<div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+{subjects.map((m) => {
+const val = getScore(previewStudent.ma_hs, m);
+const n = parseFloat(String(val).replace(",", "."));
+return (
+<div key={m} className={`p-2.5 rounded-xl border text-center ${!isNaN(n) && n < 5 ? "bg-rose-50 border-rose-200" : "bg-white border-slate-200"}`}>
+<div className="text-[11px] text-slate-500 font-semibold">{m}</div>
+<div className={`text-lg font-extrabold mt-0.5 ${!isNaN(n) && n < 5 ? "text-rose-700" : "text-slate-900"}`}>{val || "—"}</div>
+</div>
+);
+})}
+</div>
+<StudentProgressChart exams={openExams} scores={stScores} rankings={stRankings} />
+</div>
+</Modal>
+);
+})()}
 {showFeedback && activeExam && (
 <FeedbackSubmitModal
 token={token}
 exam={activeExam}
 subjects={subjects}
+allowSubmit={!!data.display_settings?.allow_feedback}
+myFeedbacks={data.my_feedbacks || []}
 onClose={() => setShowFeedback(false)}
+onSubmitted={load}
 notify={notify}
 />
 )}
@@ -784,6 +852,8 @@ const [data, setData] = useState(null);
 const [examId, setExamId] = useState("CK1");
 const [gvTab, setGvTab] = useState("exams");
 const [gvSearch, setGvSearch] = useState("");
+const [onlyWeak, setOnlyWeak] = useState(false);
+const [previewStudent, setPreviewStudent] = useState(null);
 const [showPwd, setShowPwd] = useState(false);
 const [showQr, setShowQr] = useState(false);
 const [showGvFeedback, setShowGvFeedback] = useState(false);
@@ -813,6 +883,11 @@ return found ? found.diem : "";
 const rankedList = Object.values(examRankings);
 const classAvg = rankedList.length ? (rankedList.reduce((a, r) => a + (r.avg || 0), 0) / rankedList.length).toFixed(2) : "—";
 const excellentCount = rankedList.filter((r) => (r.avg || 0) >= 8.0).length;
+const hasWeakSubject = (st) => subjects.some((m) => {
+const v = parseFloat(String(getScore(st.ma_hs, m)).replace(",", "."));
+return !isNaN(v) && v < 5.0;
+});
+const weakCount = activeExam ? data.students.filter(hasWeakSubject).length : 0;
 const exportClassExcel = () => {
 if (!activeExam) return;
 const headerRow = ["STT", "SBD", "Họ tên", "Ngày sinh", "Giới tính", "Lớp học", ...subjects, "Tổng", "Hạng lớp", "Hạng khối"];
@@ -941,12 +1016,21 @@ active ? "bg-purple-900 text-white border-purple-900 shadow" : "bg-white text-sl
 <h2 className="text-lg font-extrabold text-slate-900 mt-0.5">BẢNG ĐIỂM LỚP {data.gvcn.lop} — {activeExam?.ten_ky_thi.toUpperCase()}</h2>
 <p className="text-xs text-slate-500">GVCN: <b>{data.gvcn.ho_ten}</b> • 4 môn thi: <b>{subjects.join(", ")}</b></p>
 </div>
+<div className="flex flex-wrap items-center gap-2 no-print">
+<button
+type="button"
+onClick={() => setOnlyWeak((v) => !v)}
+className={`px-3 py-2 text-xs font-bold rounded-xl border transition ${onlyWeak ? "bg-rose-600 text-white border-rose-600 shadow-sm" : "bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100"}`}
+>
+⚠️ HS có môn &lt; 5.0 ({weakCount})
+</button>
 <input
 value={gvSearch}
 onChange={(e) => setGvSearch(e.target.value)}
 placeholder="🔍 Tìm nhanh tên, SBD..."
-className="no-print w-full sm:w-56 px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-purple-400"
+className="w-full sm:w-52 px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-purple-400"
 />
+</div>
 </div>
 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
 <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100"><div className="text-2xl font-extrabold text-slate-900">{data.students.length}</div><div className="text-xs text-slate-500">Sĩ số lớp {data.gvcn.lop}</div></div>
@@ -973,7 +1057,7 @@ className="no-print w-full sm:w-56 px-3 py-2 text-xs rounded-xl border border-sl
 </tr>
 </thead>
 <tbody className="divide-y divide-slate-100">
-{data.students.filter((st) => !gvSearch.trim() || (st.sbd + " " + st.ma_hs + " " + st.ho_ten).toLowerCase().includes(gvSearch.trim().toLowerCase())).map((st, idx) => {
+{data.students.filter((st) => (!gvSearch.trim() || (st.sbd + " " + st.ma_hs + " " + st.ho_ten).toLowerCase().includes(gvSearch.trim().toLowerCase())) && (!onlyWeak || hasWeakSubject(st))).map((st, idx) => {
 const rk = examRankings[st.ma_hs];
 const msg = data.display_settings?.allow_gvcn_send_msg
 ? buildScoreMessage(data.config.school_name, activeExam, st, subjects, (m) => getScore(st.ma_hs, m), rk, data.display_settings)
@@ -982,8 +1066,17 @@ return (
 <tr key={st.ma_hs} className="hover:bg-slate-50">
 <td className="p-2.5 text-center text-slate-500">{idx + 1}</td>
 <td className="p-2.5 font-bold text-sky-800">{st.sbd || st.ma_hs}</td>
-<td className="p-2.5 font-semibold text-slate-900">{st.ho_ten}</td>
-{subjects.map((m) => <td key={m} className="p-2.5 text-center font-semibold">{getScore(st.ma_hs, m) || "—"}</td>)}
+<td className="p-2.5 font-semibold text-slate-900">
+<button type="button" onClick={() => setPreviewStudent(st)} title="Bấm xem phiếu điểm & biểu đồ tiến bộ cá nhân" className="text-left hover:text-purple-700 hover:underline">
+{st.ho_ten}
+</button>
+</td>
+{subjects.map((m) => {
+const raw = getScore(st.ma_hs, m);
+const num = parseFloat(String(raw).replace(",", "."));
+const isLow = !isNaN(num) && num < 5.0;
+return <td key={m} className={`p-2.5 text-center font-semibold ${isLow ? "text-rose-700 bg-rose-50 font-extrabold" : ""}`}>{raw || "—"}</td>;
+})}
 <td className="p-2.5 text-center font-extrabold text-sky-800 bg-sky-50/50">{rk ? rk.total : "—"}</td>
 <td className="p-2.5 text-center font-extrabold text-amber-800 bg-amber-50/50">{rk ? `${rk.rank_class}/${rk.total_in_class}` : "—"}</td>
 {data.display_settings?.show_exam_rank_grade !== false && (
@@ -1016,6 +1109,43 @@ return (
 )}
 </main>
 {showPwd && <ChangePasswordModal token={token} onClose={() => { setShowPwd(false); load(); }} notify={notify} />}
+{previewStudent && activeExam && (() => {
+const stScores = (data.scores || []).filter((s) => s.ma_hs === previewStudent.ma_hs);
+const stRankings = {};
+openExams.forEach((ex) => { if (data.rankings?.[ex.ma_ky_thi]?.[previewStudent.ma_hs]) stRankings[ex.ma_ky_thi] = data.rankings[ex.ma_ky_thi][previewStudent.ma_hs]; });
+const curRk = stRankings[activeExam.ma_ky_thi];
+return (
+<Modal title={`👤 Hồ sơ điểm — ${previewStudent.ho_ten} (${previewStudent.sbd || previewStudent.ma_hs})`} onClose={() => setPreviewStudent(null)}>
+<div className="space-y-3 text-xs">
+<div className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+<div>
+<div className="font-extrabold text-slate-900 text-sm">{previewStudent.ho_ten}</div>
+<div className="text-slate-500">Lớp {previewStudent.lop} • SBD: {previewStudent.sbd || previewStudent.ma_hs}{previewStudent.ngay_sinh ? ` • NS: ${previewStudent.ngay_sinh}` : ""}{previewStudent.sdt ? ` • SĐT PH: ${previewStudent.sdt}` : ""}</div>
+</div>
+{curRk && (
+<div className="text-right">
+<div className="font-extrabold text-sky-800 text-base">Tổng: {curRk.total} (TB: {curRk.avg})</div>
+<div className="text-[11px] text-amber-700 font-bold">🏆 Hạng lớp: #{curRk.rank_class}/{curRk.total_in_class} • Hạng khối: #{curRk.rank_grade}/{curRk.total_in_grade}</div>
+</div>
+)}
+</div>
+<div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+{subjects.map((m) => {
+const val = getScore(previewStudent.ma_hs, m);
+const n = parseFloat(String(val).replace(",", "."));
+return (
+<div key={m} className={`p-2.5 rounded-xl border text-center ${!isNaN(n) && n < 5 ? "bg-rose-50 border-rose-200" : "bg-white border-slate-200"}`}>
+<div className="text-[11px] text-slate-500 font-semibold">{m}</div>
+<div className={`text-lg font-extrabold mt-0.5 ${!isNaN(n) && n < 5 ? "text-rose-700" : "text-slate-900"}`}>{val || "—"}</div>
+</div>
+);
+})}
+</div>
+<StudentProgressChart exams={openExams} scores={stScores} rankings={stRankings} />
+</div>
+</Modal>
+);
+})()}
 {showQr && <QrCodeModal schoolName={data.config.school_name} onClose={() => setShowQr(false)} notify={notify} />}
 {showGvFeedback && (
 <FeedbackListModal
@@ -1050,6 +1180,7 @@ const [showSchoolCfgModal, setShowSchoolCfgModal] = useState(false);
 const [showTxOpenModal, setShowTxOpenModal] = useState(false);
 const [showDisplayOptModal, setShowDisplayOptModal] = useState(false);
 const [showFeedbackModal, setShowFeedbackModal] = useState(false);
+const [showSettingsMenu, setShowSettingsMenu] = useState(false);
 const [editScoreTarget, setEditScoreTarget] = useState(null);
 const [resetPwdStudent, setResetPwdStudent] = useState(null);
 const [resetPwdGvcn, setResetPwdGvcn] = useState(null);
@@ -1409,18 +1540,28 @@ return (
 </span>
 )}
 </button>
-<button onClick={() => setShowSchoolCfgModal(true)} className="px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-500/20 text-indigo-200 border border-indigo-400/30 hover:bg-indigo-500/30">
-🏫 Cấu hình trường
+<div className="relative">
+<button
+type="button"
+onClick={() => setShowSettingsMenu((v) => !v)}
+className="px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-lg bg-white/10 hover:bg-white/20 text-white border border-white/15 inline-flex items-center gap-1"
+>
+<span>⚙️ Cài đặt</span>
+<span className="text-[10px] opacity-80">▾</span>
 </button>
-<a href={data.config.spreadsheet_url} target="_blank" rel="noreferrer" className="px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600/20 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-600/30">
-📗 Google Sheet
-</a>
-<button onClick={() => setShowAdminQr(true)} className="px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-lg bg-sky-500/20 text-sky-200 border border-sky-400/30 hover:bg-sky-500/30">
-📱 Mã QR
-</button>
-<button onClick={() => setShowAdminPwd(true)} className="px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-lg bg-white/10 hover:bg-white/20 text-white">
-🔑 Đổi MK
-</button>
+{showSettingsMenu && (
+<>
+<div className="fixed inset-0 z-40" onClick={() => setShowSettingsMenu(false)}></div>
+<div className="absolute right-0 mt-1.5 w-48 bg-white text-slate-800 rounded-xl shadow-xl border border-slate-200 py-1.5 z-50 text-xs font-semibold">
+<button type="button" onClick={() => { setShowSettingsMenu(false); setShowSchoolCfgModal(true); }} className="w-full text-left px-3.5 py-2 hover:bg-slate-100 flex items-center gap-2">🏫 Cấu hình trường</button>
+<a href={data.config.spreadsheet_url} target="_blank" rel="noreferrer" onClick={() => setShowSettingsMenu(false)} className="w-full text-left px-3.5 py-2 hover:bg-slate-100 flex items-center gap-2">📗 Mở Google Sheet</a>
+<button type="button" onClick={() => { setShowSettingsMenu(false); setShowAdminQr(true); }} className="w-full text-left px-3.5 py-2 hover:bg-slate-100 flex items-center gap-2">📱 Mã QR truy cập</button>
+<div className="my-1 border-t border-slate-100"></div>
+<button type="button" onClick={() => { setShowSettingsMenu(false); setShowAdminPwd(true); }} className="w-full text-left px-3.5 py-2 hover:bg-slate-100 flex items-center gap-2">🔑 Đổi mật khẩu Admin</button>
+</div>
+</>
+)}
+</div>
 <button onClick={onLogout} className="px-2.5 sm:px-3 py-1.5 text-xs font-bold rounded-lg bg-rose-600 hover:bg-rose-700 text-white">Đăng xuất</button>
 </div>
 </div>
@@ -1462,6 +1603,43 @@ className={`flex-1 px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap tran
 })()}
 {tab === "exams" && (
 <div className="space-y-4">
+{(() => {
+const openCnt = data.exams.filter((e) => e.trang_thai_mo === "MO").length;
+const classCnt = new Set(data.students.map((s) => s.lop).filter(Boolean)).size;
+const pendingFb = (data.feedbacks || []).filter((f) => f.trang_thai !== "DA_XU_LY").length;
+return (
+<div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 no-print">
+<button type="button" onClick={() => setExamGroup("OPEN")} className="p-3 rounded-2xl bg-white border border-emerald-200 hover:border-emerald-400 shadow-sm text-left transition flex items-center justify-between">
+<div>
+<div className="text-[11px] font-semibold text-slate-500">Kỳ thi đang mở</div>
+<div className="text-lg font-extrabold text-emerald-700">{openCnt} <span className="text-xs font-semibold text-slate-400">/ {data.exams.length}</span></div>
+</div>
+<span className="text-xl">🟢</span>
+</button>
+<button type="button" onClick={() => { setTab("accounts"); setAccountSubTab("students"); }} className="p-3 rounded-2xl bg-white border border-sky-200 hover:border-sky-400 shadow-sm text-left transition flex items-center justify-between">
+<div>
+<div className="text-[11px] font-semibold text-slate-500">Học sinh toàn trường</div>
+<div className="text-lg font-extrabold text-sky-800">{data.students.length} <span className="text-xs font-semibold text-slate-400">({classCnt} lớp)</span></div>
+</div>
+<span className="text-xl">🎓</span>
+</button>
+<button type="button" onClick={() => { setTab("accounts"); setAccountSubTab("gvcns"); }} className="p-3 rounded-2xl bg-white border border-purple-200 hover:border-purple-400 shadow-sm text-left transition flex items-center justify-between">
+<div>
+<div className="text-[11px] font-semibold text-slate-500">Giáo viên CN</div>
+<div className="text-lg font-extrabold text-purple-800">{(data.gvcns || []).length} <span className="text-xs font-semibold text-slate-400">tài khoản</span></div>
+</div>
+<span className="text-xl">👩‍🏫</span>
+</button>
+<button type="button" onClick={() => setShowFeedbackModal(true)} className={`p-3 rounded-2xl bg-white border shadow-sm text-left transition flex items-center justify-between ${pendingFb > 0 ? "border-rose-300 bg-rose-50/40 hover:border-rose-400" : "border-slate-200 hover:border-slate-400"}`}>
+<div>
+<div className="text-[11px] font-semibold text-slate-500">Phản hồi chờ xử lý</div>
+<div className={`text-lg font-extrabold ${pendingFb > 0 ? "text-rose-700" : "text-slate-700"}`}>{pendingFb} <span className="text-xs font-semibold text-slate-400">mục</span></div>
+</div>
+<span className="text-xl">📩</span>
+</button>
+</div>
+);
+})()}
 <div className="flex flex-wrap items-center justify-between gap-2">
 <div>
 <h2 className="font-bold text-slate-900">Đóng / Mở xem điểm, Chọn 2 môn thi & Xóa điểm từng kỳ</h2>
@@ -2794,7 +2972,7 @@ return (
 </Modal>
 );
 }
-function FeedbackSubmitModal({ token, exam, subjects, onClose, notify }) {
+function FeedbackSubmitModal({ token, exam, subjects, allowSubmit = true, myFeedbacks = [], onClose, onSubmitted, notify }) {
 const [lyDo, setLyDo] = useState("NHAP_SAI");
 const [mon, setMon] = useState(subjects[0] || "Toán");
 const [noiDung, setNoiDung] = useState("");
@@ -2809,6 +2987,8 @@ body: JSON.stringify({ ma_ky_thi: exam.ma_ky_thi, ky_thi: exam.ten_ky_thi, mon_h
 setBusy(false);
 if (res.ok) {
 notify(lyDo === "PHUC_KHAO" ? "📋 Đã gửi đề nghị Phúc khảo tới nhà trường!" : "📩 Đã gửi báo Nhập sai điểm tới GVCN & nhà trường!");
+setNoiDung("");
+if (onSubmitted) onSubmitted();
 onClose();
 } else {
 notify(res.data?.error || "Lỗi gửi phản hồi", "err");
@@ -2816,6 +2996,8 @@ notify(res.data?.error || "Lỗi gửi phản hồi", "err");
 };
 return (
 <Modal title={`📩 Báo sai sót điểm — ${exam.ten_ky_thi}`} onClose={onClose}>
+{allowSubmit ? (
+<>
 <p className="text-xs text-slate-600">Chọn đúng lý do và môn cần kiểm tra để GVCN / nhà trường xử lý nhanh nhất.</p>
 <div className="space-y-3 text-xs">
 <div>
@@ -2850,11 +3032,39 @@ className={`p-2.5 rounded-xl border font-bold text-center transition ${lyDo === 
 </div>
 </div>
 <div className="flex justify-end gap-2">
-<button onClick={onClose} className="px-4 py-2 text-xs rounded-lg bg-slate-100">Hủy</button>
+<button onClick={onClose} className="px-4 py-2 text-xs rounded-lg bg-slate-100">Đóng</button>
 <button disabled={busy} onClick={submit} className="px-4 py-2 text-xs font-bold rounded-lg bg-amber-600 hover:bg-amber-700 text-white disabled:opacity-60">
 {busy ? "Đang gửi..." : "📩 Gửi phản hồi"}
 </button>
 </div>
+</>
+) : (
+<p className="text-xs text-slate-500 bg-slate-50 p-2.5 rounded-xl border border-slate-200">Nhà trường hiện đang đóng chức năng gửi báo sai sót mới. Bạn vẫn có thể theo dõi trạng thái các phản hồi đã gửi bên dưới.</p>
+)}
+{myFeedbacks.length > 0 && (
+<div className="pt-3 border-t border-slate-100 space-y-2">
+<div className="text-xs font-extrabold text-slate-800">📋 Trạng thái phản hồi bạn đã gửi ({myFeedbacks.length})</div>
+<div className="max-h-44 overflow-y-auto space-y-1.5 pr-1">
+{myFeedbacks.map((fb) => {
+const done = fb.trang_thai === "DA_XU_LY";
+return (
+<div key={fb.id} className={`p-2.5 rounded-xl border text-[11px] space-y-1 ${done ? "bg-emerald-50/50 border-emerald-200" : "bg-amber-50/50 border-amber-200"}`}>
+<div className="flex items-center justify-between gap-2">
+<span className="font-bold text-slate-900">
+{fb.ly_do === "PHUC_KHAO" ? "📋 Phúc khảo" : "📝 Nhập sai"} • {fb.mon_hoc} ({fb.ky_thi})
+</span>
+<span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 ${done ? "bg-emerald-600 text-white" : "bg-amber-500 text-white"}`}>
+{done ? "✅ Đã xử lý" : "⏳ Chờ kiểm tra"}
+</span>
+</div>
+<div className="text-slate-600">{fb.noi_dung}</div>
+{fb.thoi_gian && <div className="text-[10px] text-slate-400">Gửi lúc: {fb.thoi_gian}</div>}
+</div>
+);
+})}
+</div>
+</div>
+)}
 </Modal>
 );
 }
