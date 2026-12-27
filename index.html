@@ -211,6 +211,26 @@ const [matKhau, setMatKhau] = useState("");
 const [showPass, setShowPass] = useState(false);
 const [err, setErr] = useState("");
 const [busy, setBusy] = useState(false);
+const [installPrompt, setInstallPrompt] = useState(null);
+const [showInstallHelp, setShowInstallHelp] = useState(false);
+const isStandalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
+useEffect(() => {
+const handler = (e) => {
+e.preventDefault();
+setInstallPrompt(e);
+};
+window.addEventListener("beforeinstallprompt", handler);
+return () => window.removeEventListener("beforeinstallprompt", handler);
+}, []);
+const handleInstallClick = async () => {
+if (installPrompt) {
+installPrompt.prompt();
+try { await installPrompt.userChoice; } catch {}
+setInstallPrompt(null);
+} else {
+setShowInstallHelp(true);
+}
+};
 const submit = async (e, uOverride, pOverride) => {
 if (e) e.preventDefault();
 setErr("");
@@ -267,8 +287,42 @@ className="absolute right-2.5 top-1/2 -translate-y-1/2 px-1.5 py-1 text-base tex
 <p className="text-[11px] text-slate-400 text-center pt-1">
 Phụ huynh/Học sinh quên mật khẩu vui lòng liên hệ GVCN hoặc nhà trường để được cấp lại.
 </p>
+{!isStandalone && (
+<div className="pt-2 border-t border-slate-100 text-center">
+<button
+type="button"
+onClick={handleInstallClick}
+className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
+>
+<span>📲</span>
+<span>Cài App vào màn hình điện thoại (Android / iPhone)</span>
+</button>
+</div>
+)}
 </form>
 </div>
+{showInstallHelp && (
+<Modal title="📲 Cài App vào màn hình điện thoại" onClose={() => setShowInstallHelp(false)}>
+<div className="space-y-3 text-xs text-slate-700 leading-relaxed">
+<div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-950">
+<b>Lưu ý khi mở từ Zalo:</b> Chạm dấu <b>⋯</b> (3 chấm góc phải trên) → chọn <b>Mở bằng Safari / Chrome</b> trước khi cài.
+</div>
+<div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+<div className="font-extrabold text-slate-900">🍎 Trên iPhone / iPad (Safari):</div>
+<div>1. Bấm biểu tượng <b>Chia sẻ</b> (ô vuông có mũi tên lên ở cạnh dưới).</div>
+<div>2. Cuộn xuống chọn <b>Thêm vào MH chính</b> → bấm <b>Thêm</b>.</div>
+</div>
+<div className="p-3 rounded-xl bg-sky-50 border border-sky-200 space-y-1">
+<div className="font-extrabold text-sky-950">🤖 Trên điện thoại Android (Chrome):</div>
+<div>1. Bấm dấu <b>⋮</b> (3 chấm góc phải trên).</div>
+<div>2. Chọn <b>Cài đặt ứng dụng</b> (hoặc <b>Thêm vào màn hình chính</b>) → bấm <b>Cài đặt</b>.</div>
+</div>
+</div>
+<div className="flex justify-end pt-1">
+<button onClick={() => setShowInstallHelp(false)} className="px-4 py-2 text-xs font-bold rounded-lg bg-slate-900 text-white">Đã hiểu</button>
+</div>
+</Modal>
+)}
 </div>
 );
 }
@@ -3709,5 +3763,12 @@ return (
 }
 ReactDOM.createRoot(document.getElementById("root")).render(<App />);
 </script>
+  <script>
+    if ("serviceWorker" in navigator && location.protocol === "https:" && !location.hostname.includes("googleusercontent.com")) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("sw.js").catch(() => {});
+      });
+    }
+  </script>
 </body>
 </html>
