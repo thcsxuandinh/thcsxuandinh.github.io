@@ -847,6 +847,362 @@ return (
 </div>
 );
 }
+function GvcnClassRankingView({ data, openExams, onSelectStudent, notify }) {
+const [mode, setMode] = useState("TOTAL"); // "TOTAL" or subject name
+const [sortBy, setSortBy] = useState("LATEST_RANK"); // "LATEST_RANK" | "OVERALL_RANK" | "IMPROVED" | "STT"
+const [search, setSearch] = useState("");
+const [onlyDropped, setOnlyDropped] = useState(false);
+if (!openExams.length) {
+return (
+<div className="bg-white rounded-3xl border border-slate-200 p-10 text-center space-y-3 shadow-sm">
+<div className="text-5xl">🔒</div>
+<h2 className="text-lg font-extrabold text-slate-900">Hiện chưa có kỳ thi nào được mở</h2>
+<p className="text-sm text-slate-500">Khi nhà trường mở các kỳ kiểm tra, bảng xếp hạng từng môn và tổng điểm qua các kỳ sẽ tự động hiển thị tại đây.</p>
+</div>
+);
+}
+const subOrder = ["Toán", "Văn", ...ELECTIVE_SUBJECTS];
+const scoreMap = {};
+(data.scores || []).forEach((s) => {
+const n = parseFloat(String(s.diem).replace(",", "."));
+if (!isNaN(n)) scoreMap[`${s.ma_hs}|${s.ma_ky_thi}|${s.mon_hoc}`] = n;
+});
+const availSubjects = subOrder.filter((sub) =>
+openExams.some((ex) => data.students.some((st) => scoreMap[`${st.ma_hs}|${ex.ma_ky_thi}|${sub}`] !== undefined))
+);
+const activeMode = mode === "TOTAL" || availSubjects.includes(mode) ? mode : "TOTAL";
+const getVal = (ma_hs, exId) => {
+if (activeMode === "TOTAL") {
+const rk = data.rankings?.[exId]?.[ma_hs];
+return rk && rk.total != null ? Number(rk.total) : null;
+}
+const v = scoreMap[`${ma_hs}|${exId}|${activeMode}`];
+return v !== undefined ? v : null;
+};
+const relevantExams = openExams.filter((ex) => data.students.some((st) => getVal(st.ma_hs, ex.ma_ky_thi) !== null));
+const ranksByExam = {};
+const avgByExam = {};
+relevantExams.forEach((ex) => {
+const entries = data.students
+.map((st) => ({ ma_hs: st.ma_hs, val: getVal(st.ma_hs, ex.ma_ky_thi) }))
+.filter((x) => x.val !== null)
+.sort((a, b) => b.val - a.val);
+const rMap = {};
+let prevVal = null;
+let prevRank = 0;
+entries.forEach((e, idx) => {
+const rank = prevVal !== null && e.val === prevVal ? prevRank : idx + 1;
+rMap[e.ma_hs] = { rank, total: entries.length, val: e.val };
+prevVal = e.val;
+prevRank = rank;
+});
+ranksByExam[ex.ma_ky_thi] = rMap;
+avgByExam[ex.ma_ky_thi] = entries.length
+? +(entries.reduce((a, b) => a + b.val, 0) / entries.length).toFixed(2)
+: null;
+});
+const rawRows = data.students.map((st, idx) => {
+const perExam = relevantExams.map((ex) => {
+const info = ranksByExam[ex.ma_ky_thi]?.[st.ma_hs] || null;
+return { exId: ex.ma_ky_thi, val: info ? info.val : null, rank: info ? info.rank : null, total: info ? info.total : 0 };
+});
+const valid = perExam.filter((p) => p.val !== null);
+const overallAvg = valid.length ? +(valid.reduce((a, b) => a + b.val, 0) / valid.length).toFixed(2) : null;
+const latest = valid.length ? valid[valid.length - 1] : null;
+const prev = valid.length >= 2 ? valid[valid.length - 2] : null;
+const diffVal = latest && prev ? +(latest.val - prev.val).toFixed(2) : null;
+const diffRank = latest && prev ? (prev.rank - latest.rank) : null;
+return { st, stt: idx + 1, perExam, overallAvg, latest, prev, diffVal, diffRank };
+});
+const sortedOverall = rawRows.filter((r) => r.overallAvg !== null).sort((a, b) => b.overallAvg - a.overallAvg);
+let oPrevVal = null, oPrevRank = 0;
+const overallRankMap = {};
+sortedOverall.forEach((r, idx) => {
+const rk = oPrevVal !== null && r.overallAvg === oPrevVal ? oPrevRank : idx + 1;
+overallRankMap[r.st.ma_hs] = rk;
+oPrevVal = r.overallAvg;
+oPrevRank = rk;
+});
+rawRows.forEach((r) => { r.overallRank = overallRankMap[r.st.ma_hs] || null; });
+const latestExam = relevantExams[relevantExams.length - 1] || null;
+const prevExam = relevantExams.length >= 2 ? relevantExams[relevantExams.length - 2] : null;
+const latestAvg = latestExam ? avgByExam[latestExam.ma_ky_thi] : null;
+const prevAvg = prevExam ? avgByExam[prevExam.ma_ky_thi] : null;
+const avgDiff = latestAvg !== null && prevAvg !== null ? +(latestAvg - prevAvg).toFixed(2) : null;
+const top1 = rawRows.filter((r) => r.latest && r.latest.exId === latestExam?.ma_ky_thi).sort((a, b) => b.latest.val - a.latest.val)[0] || null;
+const mostImproved = rawRows
+.filter((r) => r.diffRank !== null && (r.diffRank > 0 || (r.diffVal !== null && r.diffVal > 0)))
+.sort((a, b) => (b.diffRank || 0) - (a.diffRank || 0) || (b.diffVal || 0) - (a.diffVal || 0))[0] || null;
+const droppedCount = rawRows.filter((r) => (r.diffRank !== null && r.diffRank < 0) || (r.diffVal !== null && r.diffVal < 0)).length;
+const filteredRows = rawRows
+.filter((r) => !search.trim() || `${r.st.sbd} ${r.st.ma_hs} ${r.st.ho_ten}`.toLowerCase().includes(search.trim().toLowerCase()))
+.filter((r) => !onlyDropped || (r.diffRank !== null && r.diffRank < 0) || (r.diffVal !== null && r.diffVal < 0))
+.sort((a, b) => {
+if (sortBy === "LATEST_RANK") {
+const ra = a.latest?.rank ?? 9999, rb = b.latest?.rank ?? 9999;
+return ra - rb || a.stt - b.stt;
+}
+if (sortBy === "OVERALL_RANK") {
+const ra = a.overallRank ?? 9999, rb = b.overallRank ?? 9999;
+return ra - rb || a.stt - b.stt;
+}
+if (sortBy === "IMPROVED") {
+const da = a.diffRank ?? -9999, db = b.diffRank ?? -9999;
+return db - da || (b.diffVal ?? -9999) - (a.diffVal ?? -9999) || a.stt - b.stt;
+}
+return a.stt - b.stt;
+});
+const exportRankingExcel = () => {
+const modeLabel = activeMode === "TOTAL" ? "Tong_4_Mon" : activeMode;
+const headers = ["STT", "SBD", "Họ tên"];
+relevantExams.forEach((ex) => {
+headers.push(`${ex.ten_ky_thi} (Điểm)`);
+headers.push(`${ex.ten_ky_thi} (Hạng)`);
+});
+headers.push("Biến động điểm", "Biến động hạng", "TB các kỳ", "Hạng chung");
+const aoa = [
+[`BẢNG XẾP HẠNG LỚP ${data.gvcn.lop} QUA CÁC KỲ THI — ${activeMode === "TOTAL" ? "TỔNG ĐIỂM 4 MÔN" : "MÔN " + activeMode.toUpperCase()}`],
+[`${data.config.school_name} • GVCN: ${data.gvcn.ho_ten}`],
+[],
+headers
+];
+filteredRows.forEach((r, idx) => {
+const row = [idx + 1, r.st.sbd || r.st.ma_hs, r.st.ho_ten];
+r.perExam.forEach((p) => {
+row.push(p.val !== null ? p.val : "");
+row.push(p.rank !== null ? p.rank : "");
+});
+row.push(
+r.diffVal !== null ? (r.diffVal > 0 ? `+${r.diffVal}` : r.diffVal) : "",
+r.diffRank !== null ? (r.diffRank > 0 ? `+${r.diffRank}` : r.diffRank) : "",
+r.overallAvg !== null ? r.overallAvg : "",
+r.overallRank !== null ? r.overallRank : ""
+);
+aoa.push(row);
+});
+const wb = XLSX.utils.book_new();
+XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), `XH_${data.gvcn.lop}`);
+XLSX.writeFile(wb, `XepHang_Lop_${data.gvcn.lop}_${modeLabel}.xlsx`);
+notify(`📊 Đã xuất Excel xếp hạng lớp ${data.gvcn.lop}!`);
+};
+const chartPts = relevantExams
+.map((ex) => ({
+id: ex.ma_ky_thi,
+label: ex.ten_ky_thi.replace("Học Kỳ ", "HK").replace("Khảo sát ", "KS "),
+val: avgByExam[ex.ma_ky_thi]
+}))
+.filter((p) => p.val !== null);
+const maxY = activeMode === "TOTAL" ? 40 : 10;
+const W = 640, H = 165, padL = 40, padR = 28, padT = 22, padB = 34;
+const plotW = W - padL - padR, plotH = H - padT - padB;
+const xPos = (i) => (chartPts.length === 1 ? padL + plotW / 2 : padL + (i * plotW) / (chartPts.length - 1));
+const yPos = (v) => padT + plotH - (Math.max(0, Math.min(maxY, v)) / maxY) * plotH;
+const linePath = chartPts.length >= 2 ? chartPts.map((p, i) => `${i === 0 ? "M" : "L"}${xPos(i).toFixed(1)},${yPos(p.val).toFixed(1)}`).join(" ") : "";
+const rankBadgeCls = (rk) => {
+if (rk === 1) return "bg-amber-400 text-amber-950";
+if (rk === 2) return "bg-slate-300 text-slate-900";
+if (rk === 3) return "bg-orange-200 text-orange-950";
+if (rk <= 10) return "bg-sky-100 text-sky-800";
+return "bg-slate-100 text-slate-600";
+};
+return (
+<div className="print-card bg-white rounded-3xl border border-slate-200 p-4 sm:p-6 shadow-sm space-y-4">
+<div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-3">
+<div>
+<p className="text-xs font-bold uppercase text-purple-800">{data.config.school_name} • Lớp {data.gvcn.lop}</p>
+<h2 className="text-base sm:text-lg font-extrabold text-slate-900 mt-0.5">
+🏆 XẾP HẠNG &amp; TIẾN BỘ QUA CÁC KỲ THI — {activeMode === "TOTAL" ? "TỔNG ĐIỂM (4 MÔN)" : `MÔN ${activeMode.toUpperCase()}`}
+</h2>
+<p className="text-xs text-slate-500">Theo dõi thứ hạng từng môn hoặc tổng điểm của từng học sinh lớp {data.gvcn.lop} qua {relevantExams.length} kỳ kiểm tra đang mở.</p>
+</div>
+<div className="flex flex-wrap items-center gap-1.5 no-print">
+<button onClick={exportRankingExcel} className="px-3 py-2 text-xs font-bold rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white">
+📊 Xuất Excel Xếp Hạng
+</button>
+<button onClick={() => window.print()} className="px-3 py-2 text-xs font-bold rounded-xl bg-slate-900 hover:bg-slate-700 text-white">
+🖨️ In A4
+</button>
+</div>
+</div>
+<div className="flex flex-wrap items-center gap-1.5 bg-slate-50 p-2 rounded-2xl border border-slate-200 no-print">
+<span className="text-[11px] font-extrabold text-slate-500 px-2">Chọn mục xếp hạng:</span>
+<button
+type="button"
+onClick={() => setMode("TOTAL")}
+className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${activeMode === "TOTAL" ? "bg-purple-900 text-white shadow-sm" : "bg-white text-slate-700 border border-slate-200 hover:border-purple-400"}`}
+>
+🏆 Tổng điểm (4 môn)
+</button>
+{availSubjects.map((sub) => (
+<button
+key={sub}
+type="button"
+onClick={() => setMode(sub)}
+className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${activeMode === sub ? "bg-sky-700 text-white shadow-sm" : "bg-white text-slate-700 border border-slate-200 hover:border-sky-400"}`}
+>
+{sub}
+</button>
+))}
+</div>
+<div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+<div className="p-3 rounded-2xl bg-indigo-50/70 border border-indigo-200">
+<div className="text-[11px] font-semibold text-indigo-700">TB lớp ({latestExam ? latestExam.ten_ky_thi : "—"})</div>
+<div className="flex items-baseline gap-2 mt-0.5">
+<span className="text-xl font-extrabold text-indigo-900">{latestAvg !== null ? latestAvg : "—"}</span>
+{avgDiff !== null && (
+<span className={`text-[11px] font-extrabold ${avgDiff > 0 ? "text-emerald-700" : avgDiff < 0 ? "text-rose-700" : "text-slate-500"}`}>
+{avgDiff > 0 ? `▲ +${avgDiff}` : avgDiff < 0 ? `▼ ${avgDiff}` : "➖ 0"}
+</span>
+)}
+</div>
+</div>
+<div className="p-3 rounded-2xl bg-amber-50/70 border border-amber-200">
+<div className="text-[11px] font-semibold text-amber-800">🥇 Hạng 1 kỳ mới nhất</div>
+<div className="text-sm font-extrabold text-slate-900 truncate mt-0.5">{top1 ? top1.st.ho_ten : "—"}</div>
+<div className="text-[11px] font-bold text-amber-700">{top1 ? `Điểm: ${top1.latest.val}` : "Chưa có dữ liệu"}</div>
+</div>
+<div className="p-3 rounded-2xl bg-emerald-50/70 border border-emerald-200">
+<div className="text-[11px] font-semibold text-emerald-800">🚀 Tiến bộ nổi bật</div>
+<div className="text-sm font-extrabold text-slate-900 truncate mt-0.5">{mostImproved ? mostImproved.st.ho_ten : "—"}</div>
+<div className="text-[11px] font-bold text-emerald-700">
+{mostImproved ? `Tăng ${mostImproved.diffRank > 0 ? `+${mostImproved.diffRank} bậc` : ""}${mostImproved.diffRank > 0 && mostImproved.diffVal > 0 ? " • " : ""}${mostImproved.diffVal > 0 ? `+${mostImproved.diffVal}đ` : ""}` : "Cần ≥ 2 kỳ thi"}
+</div>
+</div>
+<button
+type="button"
+onClick={() => setOnlyDropped((v) => !v)}
+className={`p-3 rounded-2xl border text-left transition ${onlyDropped ? "bg-rose-600 text-white border-rose-600 shadow-sm" : "bg-rose-50/70 border-rose-200 hover:border-rose-400"}`}
+>
+<div className={`text-[11px] font-semibold ${onlyDropped ? "text-rose-100" : "text-rose-700"}`}>📉 Tụt hạng / giảm điểm</div>
+<div className={`text-xl font-extrabold mt-0.5 ${onlyDropped ? "text-white" : "text-rose-800"}`}>{droppedCount} <span className={`text-xs font-semibold ${onlyDropped ? "text-rose-100" : "text-rose-600"}`}>HS</span></div>
+<div className={`text-[10px] font-bold ${onlyDropped ? "text-white" : "text-rose-600"}`}>{onlyDropped ? "Đang lọc (bấm bỏ lọc)" : "Bấm để lọc nhanh"}</div>
+</button>
+</div>
+{chartPts.length >= 2 && (
+<div className="bg-slate-50/70 rounded-2xl border border-slate-200 p-3">
+<div className="text-[11px] font-bold text-slate-600 mb-1">📈 Diễn biến điểm trung bình lớp {data.gvcn.lop} qua các kỳ ({activeMode === "TOTAL" ? "Tổng 4 môn" : `Môn ${activeMode}`})</div>
+<svg viewBox={`0 0 ${W} ${H}`} className="w-full h-36 sm:h-40 overflow-visible">
+{[0, 0.25, 0.5, 0.75, 1].map((t) => {
+const v = +(maxY * t).toFixed(0);
+const y = yPos(v);
+return (
+<g key={t}>
+<line x1={padL} x2={W - padR} y1={y} y2={y} stroke="#e2e8f0" strokeDasharray="3 3" />
+<text x={padL - 6} y={y + 3} textAnchor="end" fontSize="10" fill="#94a3b8">{v}</text>
+</g>
+);
+})}
+{linePath && <path d={linePath} fill="none" stroke={activeMode === "TOTAL" ? "#6b21a8" : "#0369a1"} strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />}
+{chartPts.map((p, i) => {
+const cx = xPos(i), cy = yPos(p.val);
+return (
+<g key={p.id}>
+<circle cx={cx} cy={cy} r="5" fill="#fff" stroke={activeMode === "TOTAL" ? "#6b21a8" : "#0369a1"} strokeWidth="2.5" />
+<text x={cx} y={cy - 9} textAnchor="middle" fontSize="11" fontWeight="700" fill="#0f172a">{p.val}</text>
+<text x={cx} y={H - 8} textAnchor="middle" fontSize="10" fontWeight="600" fill="#475569">{p.label}</text>
+</g>
+);
+})}
+</svg>
+</div>
+)}
+<div className="flex flex-wrap items-center justify-between gap-2 no-print">
+<div className="flex flex-wrap items-center gap-2">
+<span className="text-xs font-bold text-slate-600">Sắp xếp:</span>
+<select value={sortBy} onChange={(e) => setSortBy(e.target.value)} className="px-3 py-1.5 text-xs font-bold rounded-xl border border-slate-200 bg-white">
+<option value="LATEST_RANK">🏆 Theo hạng kỳ mới nhất</option>
+<option value="OVERALL_RANK">⭐ Theo hạng TB tất cả các kỳ</option>
+<option value="IMPROVED">🚀 Theo mức tăng hạng nhiều nhất</option>
+<option value="STT">📋 Theo STT danh sách lớp</option>
+</select>
+</div>
+<input
+value={search}
+onChange={(e) => setSearch(e.target.value)}
+placeholder="🔍 Tìm nhanh tên, SBD..."
+className="w-full sm:w-56 px-3 py-1.5 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-purple-400"
+/>
+</div>
+<div className="overflow-x-auto touch-scroll">
+<table className="w-full text-xs text-left border border-slate-200 rounded-xl overflow-hidden">
+<thead className="bg-slate-900 text-white uppercase text-[11px]">
+<tr>
+<th className="p-2.5 text-center w-10">STT</th>
+<th className="p-2.5">SBD</th>
+<th className="p-2.5 min-w-[140px]">Họ tên học sinh</th>
+{relevantExams.map((ex) => (
+<th key={ex.ma_ky_thi} className="p-2.5 text-center whitespace-nowrap">
+<div>{ex.ten_ky_thi.replace("Học Kỳ ", "HK").replace("Khảo sát ", "KS ")}</div>
+<div className="text-[9px] font-normal text-slate-300">Điểm • Hạng lớp</div>
+</th>
+))}
+{relevantExams.length >= 2 && (
+<th className="p-2.5 text-center bg-indigo-950 whitespace-nowrap">Biến động kỳ gần nhất</th>
+)}
+<th className="p-2.5 text-center bg-purple-900 whitespace-nowrap">TB các kỳ</th>
+<th className="p-2.5 text-center bg-amber-900 whitespace-nowrap">Hạng chung</th>
+</tr>
+</thead>
+<tbody className="divide-y divide-slate-100">
+{filteredRows.map((r, idx) => (
+<tr key={r.st.ma_hs} className="hover:bg-slate-50">
+<td className="p-2 text-center text-slate-500">{idx + 1}</td>
+<td className="p-2 font-bold text-sky-800 whitespace-nowrap">{r.st.sbd || r.st.ma_hs}</td>
+<td className="p-2 font-semibold text-slate-900 whitespace-nowrap">
+<button type="button" onClick={() => onSelectStudent(r.st)} title="Bấm xem hồ sơ điểm & biểu đồ cá nhân" className="text-left hover:text-purple-700 hover:underline">
+{r.st.ho_ten}
+</button>
+</td>
+{r.perExam.map((p) => {
+const isLow = activeMode !== "TOTAL" && p.val !== null && p.val < 5.0;
+return (
+<td key={p.exId} className={`p-2 text-center whitespace-nowrap ${isLow ? "bg-rose-50/70" : ""}`}>
+{p.val !== null ? (
+<div className="inline-flex items-center gap-1.5">
+<span className={`font-extrabold ${isLow ? "text-rose-700" : "text-slate-900"}`}>{p.val}</span>
+<span className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${rankBadgeCls(p.rank)}`}>#{p.rank}</span>
+</div>
+) : (
+<span className="text-slate-300">—</span>
+)}
+</td>
+);
+})}
+{relevantExams.length >= 2 && (
+<td className="p-2 text-center whitespace-nowrap bg-indigo-50/30">
+{r.diffRank !== null || r.diffVal !== null ? (
+<div className="inline-flex flex-col items-center leading-tight">
+<span className={`font-extrabold text-[11px] ${r.diffRank > 0 ? "text-emerald-700" : r.diffRank < 0 ? "text-rose-700" : "text-slate-500"}`}>
+{r.diffRank > 0 ? `▲ +${r.diffRank} bậc` : r.diffRank < 0 ? `▼ ${r.diffRank} bậc` : "➖ Giữ hạng"}
+</span>
+{r.diffVal !== null && (
+<span className={`text-[10px] font-semibold ${r.diffVal > 0 ? "text-emerald-600" : r.diffVal < 0 ? "text-rose-600" : "text-slate-400"}`}>
+({r.diffVal > 0 ? `+${r.diffVal}` : r.diffVal}đ)
+</span>
+)}
+</div>
+) : (
+<span className="text-slate-300">—</span>
+)}
+</td>
+)}
+<td className="p-2 text-center font-extrabold text-purple-900 bg-purple-50/40">{r.overallAvg !== null ? r.overallAvg : "—"}</td>
+<td className="p-2 text-center bg-amber-50/40">
+{r.overallRank !== null ? (
+<span className={`px-2 py-0.5 rounded-full text-[11px] font-extrabold ${rankBadgeCls(r.overallRank)}`}>#{r.overallRank}</span>
+) : "—"}
+</td>
+</tr>
+))}
+{!filteredRows.length && (
+<tr><td colSpan={6 + relevantExams.length} className="p-8 text-center text-slate-400">Không có học sinh nào phù hợp điều kiện lọc.</td></tr>
+)}
+</tbody>
+</table>
+</div>
+</div>
+);
+}
 function GvcnPortal({ token, user, onLogout, notify }) {
 const [data, setData] = useState(null);
 const [examId, setExamId] = useState("CK1");
@@ -952,10 +1308,16 @@ className={`px-3.5 py-2 rounded-xl text-xs font-bold transition ${gvTab === "exa
 📊 Điểm Thi Lớp {data.gvcn.lop}
 </button>
 <button
+onClick={() => setGvTab("ranking")}
+className={`px-3.5 py-2 rounded-xl text-xs font-bold transition ${gvTab === "ranking" ? "bg-amber-600 text-white shadow-sm" : "bg-slate-50 text-slate-700 hover:bg-slate-100"}`}
+>
+🏆 Xếp Hạng Qua Các Kỳ
+</button>
+<button
 onClick={() => setGvTab("tx")}
 className={`px-3.5 py-2 rounded-xl text-xs font-bold transition ${gvTab === "tx" ? "bg-indigo-700 text-white shadow-sm" : "bg-slate-50 text-slate-700 hover:bg-slate-100"}`}
 >
-📚 Nhập & Xem Điểm TX 8 Môn ({data.gvcn.lop})
+📚 Điểm TX 8 Môn ({data.gvcn.lop})
 </button>
 </div>
 {gvTab === "exams" && activeExam && (
@@ -965,7 +1327,14 @@ className={`px-3.5 py-2 rounded-xl text-xs font-bold transition ${gvTab === "tx"
 </div>
 )}
 </div>
-{gvTab === "tx" ? (
+{gvTab === "ranking" ? (
+<GvcnClassRankingView
+data={data}
+openExams={openExams}
+onSelectStudent={(st) => setPreviewStudent(st)}
+notify={notify}
+/>
+) : gvTab === "tx" ? (
 <TxGradebookPanel
 token={token}
 role="GVCN"
