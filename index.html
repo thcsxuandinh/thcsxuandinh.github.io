@@ -849,6 +849,7 @@ return (
 }
 function GvcnClassRankingView({ data, openExams, onSelectStudent, notify }) {
 const [mode, setMode] = useState("TOTAL"); // "TOTAL" or subject name
+const [subView, setSubView] = useState("grade"); // "grade" | "students"
 const [sortBy, setSortBy] = useState("LATEST_RANK"); // "LATEST_RANK" | "OVERALL_RANK" | "IMPROVED" | "STT"
 const [search, setSearch] = useState("");
 const [onlyDropped, setOnlyDropped] = useState(false);
@@ -1099,15 +1100,33 @@ className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${activeMode ===
 </div>
 <button
 type="button"
-onClick={() => setOnlyDropped((v) => !v)}
-className={`p-3 rounded-2xl border text-left transition ${onlyDropped ? "bg-rose-600 text-white border-rose-600 shadow-sm" : "bg-rose-50/70 border-rose-200 hover:border-rose-400"}`}
+onClick={() => { setSubView("students"); setOnlyDropped((v) => !v); }}
+className={`p-3 rounded-2xl border text-left transition ${onlyDropped && subView === "students" ? "bg-rose-600 text-white border-rose-600 shadow-sm" : "bg-rose-50/70 border-rose-200 hover:border-rose-400"}`}
 >
-<div className={`text-[11px] font-semibold ${onlyDropped ? "text-rose-100" : "text-rose-700"}`}>📉 Tụt hạng / giảm điểm</div>
-<div className={`text-xl font-extrabold mt-0.5 ${onlyDropped ? "text-white" : "text-rose-800"}`}>{droppedCount} <span className={`text-xs font-semibold ${onlyDropped ? "text-rose-100" : "text-rose-600"}`}>HS</span></div>
-<div className={`text-[10px] font-bold ${onlyDropped ? "text-white" : "text-rose-600"}`}>{onlyDropped ? "Đang lọc (bấm bỏ lọc)" : "Bấm để lọc nhanh"}</div>
+<div className={`text-[11px] font-semibold ${onlyDropped && subView === "students" ? "text-rose-100" : "text-rose-700"}`}>📉 Tụt hạng / giảm điểm</div>
+<div className={`text-xl font-extrabold mt-0.5 ${onlyDropped && subView === "students" ? "text-white" : "text-rose-800"}`}>{droppedCount} <span className={`text-xs font-semibold ${onlyDropped && subView === "students" ? "text-rose-100" : "text-rose-600"}`}>HS</span></div>
+<div className={`text-[10px] font-bold ${onlyDropped && subView === "students" ? "text-white" : "text-rose-600"}`}>{onlyDropped && subView === "students" ? "Đang lọc (bấm bỏ lọc)" : "Bấm để lọc nhanh"}</div>
 </button>
 </div>
-{gradeRankRows.length > 0 && (
+<div className="grid grid-cols-2 gap-2 bg-slate-100 p-1.5 rounded-2xl no-print">
+<button
+type="button"
+onClick={() => setSubView("grade")}
+className={`px-3 py-2 rounded-xl text-xs font-extrabold transition text-center ${subView === "grade" ? "bg-emerald-700 text-white shadow-sm" : "text-slate-700 hover:bg-white/70"}`}
+>
+🏅 Xếp hạng lớp {data.gvcn.lop} trong {khoiLabel}
+</button>
+<button
+type="button"
+onClick={() => setSubView("students")}
+className={`px-3 py-2 rounded-xl text-xs font-extrabold transition text-center ${subView === "students" ? "bg-purple-900 text-white shadow-sm" : "text-slate-700 hover:bg-white/70"}`}
+>
+👥 Xếp hạng từng học sinh ({data.students.length} HS)
+</button>
+</div>
+{subView === "grade" && (
+<div className="space-y-4">
+{gradeRankRows.length > 0 ? (
 <div className="bg-emerald-50/40 rounded-2xl border border-emerald-200 p-3.5 space-y-2">
 <div className="flex flex-wrap items-center justify-between gap-2">
 <h3 className="text-xs font-extrabold text-emerald-950">
@@ -1160,6 +1179,10 @@ Hạng #{info.rank} / {info.total_classes} lớp
 </table>
 </div>
 </div>
+) : (
+<div className="p-6 text-center text-xs text-slate-400 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
+Chưa có dữ liệu xếp hạng theo {khoiLabel} cho mục này.
+</div>
 )}
 {chartPts.length >= 2 && (
 <div className="bg-slate-50/70 rounded-2xl border border-slate-200 p-3">
@@ -1189,6 +1212,10 @@ return (
 </svg>
 </div>
 )}
+</div>
+)}
+{subView === "students" && (
+<div className="space-y-3">
 <div className="flex flex-wrap items-center justify-between gap-2 no-print">
 <div className="flex flex-wrap items-center gap-2">
 <span className="text-xs font-bold text-slate-600">Sắp xếp:</span>
@@ -1284,6 +1311,8 @@ return (
 </table>
 </div>
 </div>
+)}
+</div>
 );
 }
 function GvcnPortal({ token, user, onLogout, notify }) {
@@ -1291,6 +1320,7 @@ const [data, setData] = useState(null);
 const [examId, setExamId] = useState("CK1");
 const [gvTab, setGvTab] = useState("exams");
 const [gvSearch, setGvSearch] = useState("");
+const [gvExamSort, setGvExamSort] = useState("STT"); // "STT" | "RANK_ASC" | "RANK_DESC"
 const [onlyWeak, setOnlyWeak] = useState(false);
 const [previewStudent, setPreviewStudent] = useState(null);
 const [showPwd, setShowPwd] = useState(false);
@@ -1355,8 +1385,8 @@ return (
 <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 text-white text-lg font-extrabold flex items-center justify-center shrink-0 shadow-sm group-hover:ring-2 group-hover:ring-purple-300 transition">🎓</div>
 )}
 <div>
-<h1 className="font-bold text-sm sm:text-base group-hover:text-purple-200 transition">{data.config.school_name} — Giáo Viên Chủ Nhiệm</h1>
-<p className="text-xs text-purple-200"><b>{data.gvcn.ho_ten}</b> • Chủ nhiệm lớp <b>{data.gvcn.lop}</b> ({khoiLabel} • {data.students.length} HS • 🔒 Chỉ xem riêng lớp {data.gvcn.lop})</p>
+<h1 className="font-bold text-sm sm:text-base group-hover:text-purple-200 transition">{data.config.school_name} — GVCN</h1>
+<p className="text-xs text-purple-200">GVCN: <b>{data.gvcn.ho_ten}</b> • Lớp <b>{data.gvcn.lop}</b> ({data.students.length} HS)</p>
 </div>
 </button>
 <div className="flex flex-wrap items-center gap-2">
@@ -1469,6 +1499,15 @@ active ? "bg-purple-900 text-white border-purple-900 shadow" : "bg-white text-sl
 <p className="text-xs text-slate-500">GVCN: <b>{data.gvcn.ho_ten}</b> • 4 môn thi: <b>{subjects.join(", ")}</b></p>
 </div>
 <div className="flex flex-wrap items-center gap-2 no-print">
+<select
+value={gvExamSort}
+onChange={(e) => setGvExamSort(e.target.value)}
+className="px-2.5 py-2 text-xs font-bold rounded-xl border border-slate-200 bg-white text-slate-700"
+>
+<option value="STT">📋 Sắp xếp: STT lớp</option>
+<option value="RANK_ASC">🏆 Hạng lớp: Cao → Thấp</option>
+<option value="RANK_DESC">⬇️ Hạng lớp: Thấp → Cao</option>
+</select>
 <button
 type="button"
 onClick={() => setOnlyWeak((v) => !v)}
@@ -1480,7 +1519,7 @@ className={`px-3 py-2 text-xs font-bold rounded-xl border transition ${onlyWeak 
 value={gvSearch}
 onChange={(e) => setGvSearch(e.target.value)}
 placeholder="🔍 Tìm nhanh tên, SBD..."
-className="w-full sm:w-52 px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-purple-400"
+className="w-full sm:w-48 px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-purple-400"
 />
 </div>
 </div>
@@ -1509,7 +1548,15 @@ className="w-full sm:w-52 px-3 py-2 text-xs rounded-xl border border-slate-200 b
 </tr>
 </thead>
 <tbody className="divide-y divide-slate-100">
-{data.students.filter((st) => (!gvSearch.trim() || (st.sbd + " " + st.ma_hs + " " + st.ho_ten).toLowerCase().includes(gvSearch.trim().toLowerCase())) && (!onlyWeak || hasWeakSubject(st))).map((st, idx) => {
+{data.students
+.filter((st) => (!gvSearch.trim() || (st.sbd + " " + st.ma_hs + " " + st.ho_ten).toLowerCase().includes(gvSearch.trim().toLowerCase())) && (!onlyWeak || hasWeakSubject(st)))
+.sort((a, b) => {
+if (gvExamSort === "STT") return 0;
+const ra = examRankings[a.ma_hs]?.rank_class ?? 9999;
+const rb = examRankings[b.ma_hs]?.rank_class ?? 9999;
+return gvExamSort === "RANK_ASC" ? (ra - rb) : (rb - ra);
+})
+.map((st, idx) => {
 const rk = examRankings[st.ma_hs];
 const msg = data.display_settings?.allow_gvcn_send_msg
 ? buildScoreMessage(data.config.school_name, activeExam, st, subjects, (m) => getScore(st.ma_hs, m), rk, data.display_settings)
