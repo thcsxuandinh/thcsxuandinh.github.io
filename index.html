@@ -1020,7 +1020,9 @@ return (
 {showGvFeedback && (
 <FeedbackListModal
 token={token}
+role="GVCN"
 feedbacks={data.feedbacks || []}
+allowFix={data.display_settings?.allow_gvcn_fix_feedback !== false}
 canDelete={false}
 onClose={() => setShowGvFeedback(false)}
 onReload={load}
@@ -1874,7 +1876,10 @@ className="w-full py-2.5 text-xs font-bold rounded-xl bg-red-700 text-white hove
 {showFeedbackModal && (
 <FeedbackListModal
 token={token}
+role="ADMIN"
 feedbacks={data.feedbacks || []}
+allowFix={data.display_settings?.allow_admin_fix_feedback !== false}
+canDelete={true}
 onClose={() => setShowFeedbackModal(false)}
 onReload={load}
 notify={notify}
@@ -1946,7 +1951,9 @@ className="px-2 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 bor
 { key: "show_exam_avg", label: "Hiển thị Điểm Trung Bình (ĐTB)", desc: "Hiện ô Điểm TB trên phiếu báo điểm của Học sinh", def: true },
 { key: "show_exam_rank_grade", label: "Hiển thị Xếp hạng Khối", desc: "Hiện ô Xếp hạng Khối trên phiếu Học sinh và cột Hạng Khối của GVCN", def: true },
 { key: "allow_gvcn_send_msg", label: "Cho phép GVCN gửi Zalo / SMS", desc: "Hiện nút gửi điểm qua Zalo/SMS trên màn hình của GVCN", def: false },
-{ key: "allow_feedback", label: "Mở nhận Báo sai sót / Phúc khảo điểm", desc: "Hiện nút 'Báo sai sót điểm' trên màn hình Học sinh (gửi về sheet PhanHoi)", def: false }
+{ key: "allow_feedback", label: "Báo sai sót — Mở cho Học sinh gửi", desc: "Bật/tắt nút 'Báo sai sót điểm' (Nhập sai / Phúc khảo) trên màn hình Học sinh", def: false },
+{ key: "allow_gvcn_fix_feedback", label: "Báo sai sót — Khóa/Mở quyền GVCN sửa 'Nhập sai'", desc: "Bật để GVCN sửa trực tiếp điểm lỗi Nhập sai của lớp mình (Phúc khảo vẫn chỉ Admin sửa)", def: true },
+{ key: "allow_admin_fix_feedback", label: "Báo sai sót — Khóa/Mở quyền Admin sửa điểm", desc: "Bật để Admin sửa trực tiếp cả Nhập sai & Phúc khảo; tắt khi đã chốt sổ điểm", def: true }
 ].map((opt) => {
 const isOn = opt.def ? (data.display_settings?.[opt.key] !== false) : !!data.display_settings?.[opt.key];
 return (
@@ -2705,6 +2712,7 @@ return (
 );
 }
 function FeedbackSubmitModal({ token, exam, subjects, onClose, notify }) {
+const [lyDo, setLyDo] = useState("NHAP_SAI");
 const [mon, setMon] = useState(subjects[0] || "Toán");
 const [noiDung, setNoiDung] = useState("");
 const [busy, setBusy] = useState(false);
@@ -2713,11 +2721,11 @@ if (!noiDung.trim()) return notify("Vui lòng nhập nội dung cần kiểm tra
 setBusy(true);
 const res = await api("/api/feedback/submit", {
 method: "POST",
-body: JSON.stringify({ ky_thi: exam.ten_ky_thi, mon_hoc: mon, noi_dung: noiDung.trim() })
+body: JSON.stringify({ ma_ky_thi: exam.ma_ky_thi, ky_thi: exam.ten_ky_thi, mon_hoc: mon, ly_do: lyDo, noi_dung: noiDung.trim() })
 }, token);
 setBusy(false);
 if (res.ok) {
-notify("📩 Đã gửi báo sai sót điểm tới nhà trường!");
+notify(lyDo === "PHUC_KHAO" ? "📋 Đã gửi đề nghị Phúc khảo tới nhà trường!" : "📩 Đã gửi báo Nhập sai điểm tới GVCN & nhà trường!");
 onClose();
 } else {
 notify(res.data?.error || "Lỗi gửi phản hồi", "err");
@@ -2725,8 +2733,27 @@ notify(res.data?.error || "Lỗi gửi phản hồi", "err");
 };
 return (
 <Modal title={`📩 Báo sai sót điểm — ${exam.ten_ky_thi}`} onClose={onClose}>
-<p className="text-xs text-slate-600">Nếu phát hiện điểm hiển thị chưa khớp với bài thi, phụ huynh/học sinh ghi rõ môn và nội dung để nhà trường kiểm tra lại.</p>
+<p className="text-xs text-slate-600">Chọn đúng lý do và môn cần kiểm tra để GVCN / nhà trường xử lý nhanh nhất.</p>
 <div className="space-y-3 text-xs">
+<div>
+<label className="block font-bold text-slate-700 mb-1.5">Lý do báo sai sót</label>
+<div className="grid grid-cols-2 gap-2">
+<button
+type="button"
+onClick={() => setLyDo("NHAP_SAI")}
+className={`p-2.5 rounded-xl border font-bold text-center transition ${lyDo === "NHAP_SAI" ? "bg-sky-700 text-white border-sky-700 shadow-sm" : "bg-slate-50 text-slate-700 border-slate-200 hover:border-sky-400"}`}
+>
+📝 Nhập sai điểm
+</button>
+<button
+type="button"
+onClick={() => setLyDo("PHUC_KHAO")}
+className={`p-2.5 rounded-xl border font-bold text-center transition ${lyDo === "PHUC_KHAO" ? "bg-purple-700 text-white border-purple-700 shadow-sm" : "bg-slate-50 text-slate-700 border-slate-200 hover:border-purple-400"}`}
+>
+📋 Phúc khảo bài thi
+</button>
+</div>
+</div>
 <div>
 <label className="block font-bold text-slate-700 mb-1">Môn cần kiểm tra</label>
 <select value={mon} onChange={(e) => setMon(e.target.value)} className="w-full p-2.5 rounded-lg border border-slate-200 bg-white font-semibold">
@@ -2735,43 +2762,100 @@ return (
 </select>
 </div>
 <div>
-<label className="block font-bold text-slate-700 mb-1">Nội dung phản hồi</label>
-<textarea rows="3" value={noiDung} onChange={(e) => setNoiDung(e.target.value)} placeholder="VD: Điểm bài thi Toán thực tế là 8.5 nhưng trên web hiện 5.8..." className="w-full p-2.5 rounded-lg border border-slate-200" />
+<label className="block font-bold text-slate-700 mb-1">Nội dung chi tiết</label>
+<textarea rows="3" value={noiDung} onChange={(e) => setNoiDung(e.target.value)} placeholder={lyDo === "PHUC_KHAO" ? "VD: Đề nghị chấm phúc khảo lại bài thi môn Toán..." : "VD: Điểm bài thi Toán thực tế là 8.5 nhưng trên web hiện 5.8..."} className="w-full p-2.5 rounded-lg border border-slate-200" />
 </div>
 </div>
 <div className="flex justify-end gap-2">
 <button onClick={onClose} className="px-4 py-2 text-xs rounded-lg bg-slate-100">Hủy</button>
 <button disabled={busy} onClick={submit} className="px-4 py-2 text-xs font-bold rounded-lg bg-amber-600 hover:bg-amber-700 text-white disabled:opacity-60">
-{busy ? "Đang gửi..." : "📩 Gửi nhà trường"}
+{busy ? "Đang gửi..." : "📩 Gửi phản hồi"}
 </button>
 </div>
 </Modal>
 );
 }
-function FeedbackListModal({ token, feedbacks, canDelete = true, onClose, onReload, notify }) {
+function FeedbackListModal({ token, role = "ADMIN", feedbacks, allowFix = true, canDelete = true, onClose, onReload, notify }) {
+const [newScores, setNewScores] = useState({});
+const [fixingId, setFixingId] = useState("");
 const act = async (id, payload, okMsg) => {
 const res = await api("/api/admin/feedback/update", { method: "POST", body: JSON.stringify({ id, ...payload }) }, token);
 if (res.ok) { notify(okMsg); onReload(); }
+else notify(res.data?.error || "Lỗi cập nhật phản hồi", "err");
+};
+const fixScore = async (f) => {
+const val = String(newScores[f.id] || "").trim();
+if (!val) return notify("Vui lòng nhập điểm mới trước khi lưu!", "err");
+setFixingId(f.id);
+const res = await api("/api/feedback/fix-score", { method: "POST", body: JSON.stringify({ id: f.id, new_score: val }) }, token);
+setFixingId("");
+if (res.ok) {
+notify(`✅ Đã sửa điểm ${f.mon_hoc} của ${f.ho_ten} thành ${val} và đánh dấu hoàn tất!`);
+onReload();
+} else {
+notify(res.data?.error || "Không thể sửa điểm", "err");
+}
 };
 return (
 <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 no-print">
 <div className="bg-white rounded-2xl max-w-2xl w-full p-5 shadow-xl space-y-4 max-h-[85vh] flex flex-col">
 <div className="flex justify-between items-center border-b border-slate-100 pb-2.5">
+<div>
 <h3 className="font-bold text-slate-900 text-sm">📩 Danh sách Báo sai sót / Phúc khảo điểm ({feedbacks.length})</h3>
+<p className="text-[11px] text-slate-500">
+{role === "GVCN"
+? "GVCN được sửa trực tiếp lỗi Nhập sai của lớp mình (khi Admin mở); Phúc khảo do Admin xử lý."
+: "Admin được sửa trực tiếp cả Nhập sai và Phúc khảo (có thể khóa/mở từng đối tượng trong Tùy chọn hiển thị)."}
+</p>
+</div>
 <button onClick={onClose} className="text-slate-400 hover:text-slate-700 font-bold">✕</button>
 </div>
 <div className="overflow-y-auto space-y-2.5 flex-1 pr-1">
 {feedbacks.map((f) => {
 const done = f.trang_thai === "DA_XU_LY";
+const isPhucKhao = f.ly_do === "PHUC_KHAO";
+const canEditThis = !done && f.mon_hoc && f.mon_hoc !== "Khác" && allowFix && (role === "ADMIN" || !isPhucKhao);
 return (
-<div key={f.id} className={`p-3 rounded-xl border text-xs space-y-1.5 ${done ? "bg-slate-50 border-slate-200 opacity-75" : "bg-amber-50/70 border-amber-200"}`}>
+<div key={f.id} className={`p-3 rounded-xl border text-xs space-y-2 ${done ? "bg-slate-50 border-slate-200 opacity-75" : "bg-amber-50/70 border-amber-200"}`}>
 <div className="flex flex-wrap items-center justify-between gap-2">
-<div className="font-bold text-slate-900">
-{f.ho_ten} <span className="text-sky-700">({f.lop} • {f.ma_hs})</span> — <span className="text-indigo-700">{f.ky_thi} / {f.mon_hoc}</span>
+<div className="flex flex-wrap items-center gap-1.5 font-bold text-slate-900">
+<span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${isPhucKhao ? "bg-purple-100 text-purple-800" : "bg-sky-100 text-sky-800"}`}>
+{isPhucKhao ? "📋 Phúc khảo" : "📝 Nhập sai"}
+</span>
+<span>{f.ho_ten}</span>
+<span className="text-sky-700">({f.lop} • {f.ma_hs})</span>
+<span>—</span>
+<span className="text-indigo-700">{f.ky_thi} / {f.mon_hoc}</span>
 </div>
 <span className="text-[10px] text-slate-500">{f.thoi_gian}</span>
 </div>
 <p className="text-slate-700 bg-white/80 p-2 rounded-lg border border-slate-200/70">{f.noi_dung}</p>
+{!done && f.mon_hoc && f.mon_hoc !== "Khác" && (
+canEditThis ? (
+<div className="flex flex-wrap items-center gap-2 bg-white p-2 rounded-lg border border-sky-200">
+<span className="text-[11px] font-bold text-slate-700">Sửa điểm {f.mon_hoc}:</span>
+<input
+value={newScores[f.id] || ""}
+onChange={(e) => setNewScores({ ...newScores, [f.id]: e.target.value })}
+placeholder="VD: 8.5"
+className="w-20 px-2 py-1 text-xs font-bold text-center rounded border border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-500"
+/>
+<button
+disabled={fixingId === f.id}
+onClick={() => fixScore(f)}
+className="px-2.5 py-1 rounded-lg bg-sky-700 text-white font-bold hover:bg-sky-800 disabled:opacity-60"
+>
+{fixingId === f.id ? "Đang lưu..." : "💾 Lưu điểm mới & Hoàn tất"}
+</button>
+</div>
+) : (
+<div className="text-[11px] font-semibold text-slate-500">
+{role === "GVCN" && isPhucKhao
+? "🔒 Lý do Phúc khảo — Chỉ Admin có quyền sửa điểm."
+: "🔒 Quyền sửa điểm từ phản hồi hiện đang bị khóa."}
+</div>
+)
+)}
 <div className="flex items-center justify-between pt-0.5">
 <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${done ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-700"}`}>
 {done ? "✓ Đã xử lý" : "● Chờ xử lý"}
