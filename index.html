@@ -929,6 +929,14 @@ const prevExam = relevantExams.length >= 2 ? relevantExams[relevantExams.length 
 const latestAvg = latestExam ? avgByExam[latestExam.ma_ky_thi] : null;
 const prevAvg = prevExam ? avgByExam[prevExam.ma_ky_thi] : null;
 const avgDiff = latestAvg !== null && prevAvg !== null ? +(latestAvg - prevAvg).toFixed(2) : null;
+const khoiLabel = data.khoi ? `Khối ${data.khoi}` : "Khối";
+const gradeRankRows = relevantExams.map((ex, idx) => {
+const info = data.class_grade_rankings?.[ex.ma_ky_thi]?.[activeMode] || null;
+const prevInfo = idx > 0 ? (data.class_grade_rankings?.[relevantExams[idx - 1].ma_ky_thi]?.[activeMode] || null) : null;
+const rankDelta = info && prevInfo ? (prevInfo.rank - info.rank) : null;
+return { ex, info, rankDelta };
+}).filter((x) => x.info);
+const latestGradeRk = gradeRankRows.length ? gradeRankRows[gradeRankRows.length - 1].info : null;
 const top1 = rawRows.filter((r) => r.latest && r.latest.exId === latestExam?.ma_ky_thi).sort((a, b) => b.latest.val - a.latest.val)[0] || null;
 const mostImproved = rawRows
 .filter((r) => r.diffRank !== null && (r.diffRank > 0 || (r.diffVal !== null && r.diffVal > 0)))
@@ -963,9 +971,25 @@ headers.push("Biến động điểm", "Biến động hạng", "TB các kỳ", 
 const aoa = [
 [`BẢNG XẾP HẠNG LỚP ${data.gvcn.lop} QUA CÁC KỲ THI — ${activeMode === "TOTAL" ? "TỔNG ĐIỂM 4 MÔN" : "MÔN " + activeMode.toUpperCase()}`],
 [`${data.config.school_name} • GVCN: ${data.gvcn.ho_ten}`],
-[],
-headers
+[]
 ];
+if (gradeRankRows.length) {
+aoa.push([`I. XẾP HẠNG LỚP ${data.gvcn.lop} TRONG ${khoiLabel.toUpperCase()} QUA CÁC KỲ THI`]);
+aoa.push(["Kỳ thi", `TB lớp ${data.gvcn.lop}`, `TB ${khoiLabel}`, "Chênh lệch vs Khối", `Hạng lớp trong ${khoiLabel}`, "Biến động hạng Khối"]);
+gradeRankRows.forEach(({ ex, info, rankDelta }) => {
+aoa.push([
+ex.ten_ky_thi,
+info.class_avg,
+info.grade_avg,
+info.diff_vs_grade != null ? (info.diff_vs_grade > 0 ? `+${info.diff_vs_grade}` : info.diff_vs_grade) : "",
+`${info.rank}/${info.total_classes}`,
+rankDelta != null ? (rankDelta > 0 ? `+${rankDelta}` : rankDelta) : ""
+]);
+});
+aoa.push([]);
+aoa.push([`II. XẾP HẠNG TỪNG HỌC SINH LỚP ${data.gvcn.lop} QUA CÁC KỲ THI`]);
+}
+aoa.push(headers);
 filteredRows.forEach((r, idx) => {
 const row = [idx + 1, r.st.sbd || r.st.ma_hs, r.st.ho_ten];
 r.perExam.forEach((p) => {
@@ -1046,9 +1070,14 @@ className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${activeMode ===
 </div>
 <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
 <div className="p-3 rounded-2xl bg-indigo-50/70 border border-indigo-200">
-<div className="text-[11px] font-semibold text-indigo-700">TB lớp ({latestExam ? latestExam.ten_ky_thi : "—"})</div>
-<div className="flex items-baseline gap-2 mt-0.5">
+<div className="text-[11px] font-semibold text-indigo-700">TB lớp &amp; Hạng {khoiLabel} ({latestExam ? latestExam.ten_ky_thi.replace("Học Kỳ ", "HK") : "—"})</div>
+<div className="flex items-baseline flex-wrap gap-2 mt-0.5">
 <span className="text-xl font-extrabold text-indigo-900">{latestAvg !== null ? latestAvg : "—"}</span>
+{latestGradeRk && (
+<span className="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-600 text-white">
+🏅 #{latestGradeRk.rank}/{latestGradeRk.total_classes} {khoiLabel}
+</span>
+)}
 {avgDiff !== null && (
 <span className={`text-[11px] font-extrabold ${avgDiff > 0 ? "text-emerald-700" : avgDiff < 0 ? "text-rose-700" : "text-slate-500"}`}>
 {avgDiff > 0 ? `▲ +${avgDiff}` : avgDiff < 0 ? `▼ ${avgDiff}` : "➖ 0"}
@@ -1078,6 +1107,60 @@ className={`p-3 rounded-2xl border text-left transition ${onlyDropped ? "bg-rose
 <div className={`text-[10px] font-bold ${onlyDropped ? "text-white" : "text-rose-600"}`}>{onlyDropped ? "Đang lọc (bấm bỏ lọc)" : "Bấm để lọc nhanh"}</div>
 </button>
 </div>
+{gradeRankRows.length > 0 && (
+<div className="bg-emerald-50/40 rounded-2xl border border-emerald-200 p-3.5 space-y-2">
+<div className="flex flex-wrap items-center justify-between gap-2">
+<h3 className="text-xs font-extrabold text-emerald-950">
+🏅 Xếp hạng lớp {data.gvcn.lop} theo {khoiLabel} qua các kỳ thi ({activeMode === "TOTAL" ? "Tổng điểm 4 môn" : `Môn ${activeMode}`})
+</h3>
+<span className="text-[11px] text-emerald-800 font-semibold">So sánh điểm TB lớp {data.gvcn.lop} với mặt bằng chung toàn {khoiLabel}</span>
+</div>
+<div className="overflow-x-auto">
+<table className="w-full text-xs text-left bg-white border border-emerald-200 rounded-xl overflow-hidden">
+<thead className="bg-emerald-900 text-white uppercase text-[11px]">
+<tr>
+<th className="p-2">Kỳ kiểm tra</th>
+<th className="p-2 text-center">TB lớp {data.gvcn.lop}</th>
+<th className="p-2 text-center">TB toàn {khoiLabel}</th>
+<th className="p-2 text-center">So với TB {khoiLabel}</th>
+<th className="p-2 text-center bg-emerald-950">Hạng lớp / {khoiLabel}</th>
+{gradeRankRows.length >= 2 && <th className="p-2 text-center">Biến động hạng {khoiLabel}</th>}
+</tr>
+</thead>
+<tbody className="divide-y divide-emerald-100">
+{gradeRankRows.map(({ ex, info, rankDelta }) => (
+<tr key={ex.ma_ky_thi} className="hover:bg-emerald-50/40">
+<td className="p-2 font-bold text-slate-900">{ex.ten_ky_thi}</td>
+<td className="p-2 text-center font-extrabold text-indigo-900">{info.class_avg}</td>
+<td className="p-2 text-center font-semibold text-slate-600">{info.grade_avg != null ? info.grade_avg : "—"}</td>
+<td className="p-2 text-center font-extrabold">
+{info.diff_vs_grade != null ? (
+<span className={info.diff_vs_grade > 0 ? "text-emerald-700" : info.diff_vs_grade < 0 ? "text-rose-700" : "text-slate-500"}>
+{info.diff_vs_grade > 0 ? `▲ +${info.diff_vs_grade}` : info.diff_vs_grade < 0 ? `▼ ${info.diff_vs_grade}` : "➖ 0"}
+</span>
+) : "—"}
+</td>
+<td className="p-2 text-center bg-emerald-50/60">
+<span className={`px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${info.rank === 1 ? "bg-amber-400 text-amber-950" : info.rank <= 3 ? "bg-emerald-600 text-white" : "bg-sky-100 text-sky-800"}`}>
+Hạng #{info.rank} / {info.total_classes} lớp
+</span>
+</td>
+{gradeRankRows.length >= 2 && (
+<td className="p-2 text-center font-extrabold text-[11px]">
+{rankDelta !== null ? (
+<span className={rankDelta > 0 ? "text-emerald-700" : rankDelta < 0 ? "text-rose-700" : "text-slate-500"}>
+{rankDelta > 0 ? `▲ +${rankDelta} bậc` : rankDelta < 0 ? `▼ ${rankDelta} bậc` : "➖ Giữ hạng"}
+</span>
+) : <span className="text-slate-300">—</span>}
+</td>
+)}
+</tr>
+))}
+</tbody>
+</table>
+</div>
+</div>
+)}
 {chartPts.length >= 2 && (
 <div className="bg-slate-50/70 rounded-2xl border border-slate-200 p-3">
 <div className="text-[11px] font-bold text-slate-600 mb-1">📈 Diễn biến điểm trung bình lớp {data.gvcn.lop} qua các kỳ ({activeMode === "TOTAL" ? "Tổng 4 môn" : `Môn ${activeMode}`})</div>
