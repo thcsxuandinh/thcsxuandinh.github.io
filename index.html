@@ -262,7 +262,7 @@ className="absolute right-2.5 top-1/2 -translate-y-1/2 px-1.5 py-1 text-base tex
 </div>
 </div>
 <button disabled={busy} type="submit" className="w-full py-3 rounded-xl bg-sky-700 hover:bg-sky-800 text-white font-bold text-sm transition shadow">
-{busy ? "Đang xác thực..." : "Đăng nhập xem điểm"}
+{busy ? "Đang xác thực..." : "Đăng nhập"}
 </button>
 <p className="text-[11px] text-slate-400 text-center pt-1">
 Phụ huynh/Học sinh quên mật khẩu vui lòng liên hệ GVCN hoặc nhà trường để được cấp lại.
@@ -348,12 +348,6 @@ className={`px-3 py-1.5 text-xs rounded-lg inline-flex items-center gap-1.5 tran
 </div>
 </header>
 <main className="max-w-5xl mx-auto px-2.5 sm:px-4 pt-4 sm:pt-6 space-y-4 sm:space-y-5">
-{data.notice?.enabled && data.notice?.text && (
-<div className="p-3 rounded-2xl bg-sky-50 border border-sky-200 text-xs text-sky-950 flex items-start gap-2 no-print">
-<span className="text-base leading-none">📢</span>
-<div className="leading-relaxed"><b className="text-sky-900">Thông báo nhà trường:</b> <span className="whitespace-pre-line">{data.notice.text}</span></div>
-</div>
-)}
 {txOpenSems.length > 0 && (
 <div className="flex flex-wrap gap-2 no-print">
 <button
@@ -833,12 +827,6 @@ className={`px-3.5 py-2 rounded-xl text-xs font-bold transition ${gvTab === "tx"
 </div>
 )}
 </div>
-{data.notice?.enabled && data.notice?.text && (
-<div className="p-3 rounded-2xl bg-sky-50 border border-sky-200 text-xs text-sky-950 flex items-start gap-2 no-print">
-<span className="text-base leading-none">📢</span>
-<div className="leading-relaxed"><b className="text-sky-900">Thông báo nhà trường:</b> <span className="whitespace-pre-line">{data.notice.text}</span></div>
-</div>
-)}
 {gvTab === "tx" ? (
 <TxGradebookPanel
 token={token}
@@ -1908,7 +1896,7 @@ const nEnabled = !!data.notice?.enabled;
 const currentTxt = noticeInit ? noticeText : (data.notice?.text || "");
 return (
 <Modal title="📢 Thông báo chung của Nhà trường" onClose={() => setShowNoticeModal(false)}>
-<p className="text-xs text-slate-600">Hiển thị ở màn hình Đăng nhập, Học sinh và GVCN (VD: lịch phúc khảo, lịch nghỉ lễ, lịch họp phụ huynh...).</p>
+<p className="text-xs text-slate-600">Hiển thị nổi bật ngay tại màn hình Đăng nhập (VD: lịch phúc khảo, lịch nghỉ lễ, lịch họp phụ huynh...).</p>
 <div className="flex items-center justify-between p-3 rounded-xl bg-amber-50 border border-amber-200">
 <span className="text-xs font-bold text-amber-950">Trạng thái hiển thị:</span>
 <button
