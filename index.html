@@ -197,8 +197,11 @@ if (avg >= 5.0) return { label: "Đạt / TB", cls: "bg-amber-100 text-amber-800
 return { label: "Cần cố gắng", cls: "bg-rose-100 text-rose-700" };
 };
 const getExamSubjects = (ex) => {
-if (!ex) return ["Toán", "Văn", "Tiếng Anh", "LS&ĐL"];
-return ["Toán", "Văn", ex.mon_3 || "Tiếng Anh", ex.mon_4 || "LS&ĐL"];
+if (!ex) return ["Toán", "Văn", "Tiếng Anh"];
+const subs = ["Toán", "Văn", ex.mon_3 || "Tiếng Anh"];
+const m4 = String(ex.mon_4 || "").trim();
+if (m4) subs.push(m4);
+return subs;
 };
 function App() {
 const [token, setToken] = useState(() => {
@@ -663,7 +666,7 @@ return (
 <div className={`grid ${gridCls} gap-3`}>
 <div className="p-4 rounded-2xl bg-sky-50 border border-sky-100 text-center">
 <div className="text-2xl font-extrabold text-sky-800">{ranking ? ranking.total : "—"}</div>
-<div className="text-xs text-sky-700 font-medium mt-0.5">Tổng điểm (4 môn)</div>
+<div className="text-xs text-sky-700 font-medium mt-0.5">Tổng điểm ({subjects.length} môn)</div>
 </div>
 {showAvg && (
 <div className="p-4 rounded-2xl bg-indigo-50 border border-indigo-100 text-center">
@@ -1625,7 +1628,7 @@ active ? "bg-purple-900 text-white border-purple-900 shadow" : "bg-white text-sl
 <div>
 <p className="text-xs font-bold uppercase text-purple-800">{data.config.school_name} • Năm học {activeExam?.nam_hoc}</p>
 <h2 className="text-lg font-extrabold text-slate-900 mt-0.5">BẢNG ĐIỂM LỚP {data.gvcn.lop} — {activeExam?.ten_ky_thi.toUpperCase()}</h2>
-<p className="text-xs text-slate-500">GVCN: <b>{data.gvcn.ho_ten}</b> • 4 môn thi: <b>{subjects.join(", ")}</b></p>
+<p className="text-xs text-slate-500">GVCN: <b>{data.gvcn.ho_ten}</b> • {subjects.length} môn thi: <b>{subjects.join(", ")}</b></p>
 </div>
 <div className="flex flex-wrap items-center gap-2 no-print">
 <select
@@ -2259,7 +2262,7 @@ return (
 })()}
 <div className="flex flex-wrap items-center justify-between gap-2">
 <div>
-<h2 className="font-bold text-slate-900">Đóng / Mở xem điểm, Chọn 2 môn thi & Xóa điểm từng kỳ</h2>
+<h2 className="font-bold text-slate-900">Đóng / Mở xem điểm, Chọn môn thi &amp; Xóa điểm từng kỳ</h2>
 <p className="text-xs text-slate-500">Xếp hạng được tính riêng theo từng Khối (khối nào tính khối đó) và theo từng Lớp.</p>
 </div>
 <div className="flex items-center gap-2 w-full sm:w-auto">
@@ -2336,14 +2339,39 @@ className={`shrink-0 px-3 py-1.5 rounded-full text-[11px] font-extrabold transit
 </button>
 </div>
 <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
-<div className="text-[10px] font-bold text-slate-500 uppercase">4 môn thi: Toán, Văn & 2 môn chọn</div>
+<div className="text-[10px] font-bold text-slate-500 uppercase">
+{ex.mon_4 ? "4 môn thi: Toán, Văn & 2 môn chọn" : "3 môn thi: Toán, Văn & 1 môn chọn"}
+</div>
 <div className="grid grid-cols-2 gap-1.5 text-xs">
 <select value={ex.mon_3 || "Tiếng Anh"} onChange={(e) => updateExam(ex, { mon_3: e.target.value }, `Đã đổi Môn 3 thành ${e.target.value}`)} className="px-2 py-1 rounded-lg border border-sky-300 bg-white font-semibold text-sky-900 text-xs">
 {ELECTIVE_SUBJECTS.map((s) => <option key={s} value={s} disabled={s === ex.mon_4}>3. {s}</option>)}
 </select>
-<select value={ex.mon_4 || "LS&ĐL"} onChange={(e) => updateExam(ex, { mon_4: e.target.value }, `Đã đổi Môn 4 thành ${e.target.value}`)} className="px-2 py-1 rounded-lg border border-sky-300 bg-white font-semibold text-sky-900 text-xs">
-{ELECTIVE_SUBJECTS.map((s) => <option key={s} value={s} disabled={s === ex.mon_3}>4. {s}</option>)}
+{ex.mon_4 ? (
+<div className="flex items-center gap-1">
+<select value={ex.mon_4} onChange={(e) => updateExam(ex, { mon_4: e.target.value }, `Đã đổi Môn 4 thành ${e.target.value}`)} className="flex-1 min-w-0 px-2 py-1 rounded-lg border border-sky-300 bg-white font-semibold text-sky-900 text-xs">
+{ELECTIVE_SUBJECTS.map((s) => <option key={s} value={s} disabled={s === (ex.mon_3 || "Tiếng Anh")}>4. {s}</option>)}
 </select>
+<button
+type="button"
+onClick={() => updateExam(ex, { mon_4: "" }, `Đã bỏ Môn 4 của "${ex.ten_ky_thi}" (chỉ thi 3 môn)`)}
+title="Bỏ môn thứ 4 (chỉ thi 3 môn)"
+className="shrink-0 px-1.5 py-1 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100 text-[11px] font-bold"
+>
+✕
+</button>
+</div>
+) : (
+<button
+type="button"
+onClick={() => {
+const nextM4 = ELECTIVE_SUBJECTS.find((s) => s !== (ex.mon_3 || "Tiếng Anh")) || "LS&ĐL";
+updateExam(ex, { mon_4: nextM4 }, `Đã thêm Môn 4: ${nextM4}`);
+}}
+className="px-2 py-1 rounded-lg border border-dashed border-sky-400 bg-sky-50/70 text-sky-800 hover:bg-sky-100 font-bold text-xs text-center"
+>
++ Thêm môn 4
+</button>
+)}
 </div>
 </div>
 <div className="flex items-center justify-between gap-1.5 pt-0.5">
@@ -2496,7 +2524,7 @@ className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full tra
 onClick={() => setScoreSubTab("exam")}
 className={`px-4 py-2 rounded-xl text-xs font-bold border transition ${scoreSubTab === "exam" ? "bg-sky-700 text-white border-sky-700 shadow-sm" : "bg-white text-slate-700 border-slate-200 hover:border-sky-400"}`}
 >
-📋 Kỳ kiểm tra (4 môn)
+📋 Kỳ kiểm tra (3–4 môn)
 </button>
 <button
 onClick={() => setScoreSubTab("tx")}
@@ -4056,7 +4084,7 @@ return (
 );
 }
 function AddExamModal({ token, onClose, onDone }) {
-const [f, setF] = useState({ ma_ky_thi: "", ten_ky_thi: "", khoi_ap_dung: "6,7,8,9", mon_3: "Tiếng Anh", mon_4: "LS&ĐL", trang_thai_mo: "DONG", thong_bao_khi_dong: "Kỳ thi này hiện chưa mở xem điểm." });
+const [f, setF] = useState({ ma_ky_thi: "", ten_ky_thi: "", khoi_ap_dung: "6,7,8,9", mon_3: "Tiếng Anh", mon_4: "", trang_thai_mo: "DONG", thong_bao_khi_dong: "Kỳ thi này hiện chưa mở xem điểm." });
 const submit = async () => {
 const res = await api("/api/admin/exams", { method: "POST", body: JSON.stringify(f) }, token);
 if (res.ok) onDone();
@@ -4070,13 +4098,29 @@ return (
 <option value="6,7,8,9">Áp dụng: Khối 6, 7, 8, 9</option>
 <option value="9">Áp dụng: Riêng Khối 9</option>
 </select>
+<div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+<div className="text-[10px] font-bold text-slate-500 uppercase">Toán, Văn cố định • Chọn môn 3 {f.mon_4 ? "& môn 4" : "(có thể thêm môn 4)"}</div>
 <div className="grid grid-cols-2 gap-2">
-<select value={f.mon_3} onChange={(e) => setF({ ...f, mon_3: e.target.value })} className="p-2 rounded-lg border border-slate-200 bg-white">
-{ELECTIVE_SUBJECTS.map((s) => <option key={s} value={s} disabled={s === f.mon_4}>{s}</option>)}
+<select value={f.mon_3} onChange={(e) => setF({ ...f, mon_3: e.target.value })} className="p-2 rounded-lg border border-sky-300 bg-white font-semibold text-sky-900">
+{ELECTIVE_SUBJECTS.map((s) => <option key={s} value={s} disabled={s === f.mon_4}>3. {s}</option>)}
 </select>
-<select value={f.mon_4} onChange={(e) => setF({ ...f, mon_4: e.target.value })} className="p-2 rounded-lg border border-slate-200 bg-white">
-{ELECTIVE_SUBJECTS.map((s) => <option key={s} value={s} disabled={s === f.mon_3}>{s}</option>)}
+{f.mon_4 ? (
+<div className="flex items-center gap-1">
+<select value={f.mon_4} onChange={(e) => setF({ ...f, mon_4: e.target.value })} className="flex-1 min-w-0 p-2 rounded-lg border border-sky-300 bg-white font-semibold text-sky-900">
+{ELECTIVE_SUBJECTS.map((s) => <option key={s} value={s} disabled={s === f.mon_3}>4. {s}</option>)}
 </select>
+<button type="button" onClick={() => setF({ ...f, mon_4: "" })} title="Bỏ môn 4" className="px-2 py-2 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 font-bold">✕</button>
+</div>
+) : (
+<button
+type="button"
+onClick={() => setF({ ...f, mon_4: ELECTIVE_SUBJECTS.find((s) => s !== f.mon_3) || "LS&ĐL" })}
+className="p-2 rounded-lg border border-dashed border-sky-400 bg-sky-50 text-sky-800 hover:bg-sky-100 font-bold"
+>
++ Thêm môn 4
+</button>
+)}
+</div>
 </div>
 <select value={f.trang_thai_mo} onChange={(e) => setF({ ...f, trang_thai_mo: e.target.value })} className="w-full p-2.5 rounded-lg border border-slate-200">
 <option value="DONG">Mặc định: ĐÓNG xem điểm</option>
