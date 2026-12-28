@@ -2924,7 +2924,225 @@ className="px-4 py-2 text-xs font-bold rounded-lg bg-slate-900 hover:bg-slate-80
 </div>
 );
 }
+function AdminTt22StatsPanel({ data, notify }) {
+const [sem, setSem] = useState("HK1"); // "HK1" | "HK2" | "CN"
+const [gradeFilter, setGradeFilter] = useState("ALL");
+const [classSearch, setClassSearch] = useState("");
+const subjectsList = (data.tx_subjects && data.tx_subjects.length) ? data.tx_subjects : DEFAULT_TX_SUBJECTS;
+const txMap = {};
+(data.tx_scores || []).forEach((t) => { txMap[`${t.hoc_ky}|${t.ma_hs}|${t.mon_hoc}`] = t; });
+const examScoreMap = {};
+(data.scores || []).forEach((s) => {
+if (["GK1", "CK1", "GK2", "CK2"].includes(s.ma_ky_thi) && String(s.diem || "").trim() !== "") {
+examScoreMap[`${s.ma_ky_thi}|${s.ma_hs}|${s.mon_hoc}`] = String(s.diem).replace(",", ".");
+}
+});
+const calcHkDtb = (targetHk, maHs, mon) => {
+const rec = txMap[`${targetHk}|${maHs}|${mon}`] || {};
+const man = String(rec.dtb_manual || "").trim().replace(",", ".");
+if (man !== "" && !isNaN(parseFloat(man))) return Math.round(parseFloat(man) * 10) / 10;
+const gkCode = targetHk === "HK1" ? "GK1" : "GK2";
+const ckCode = targetHk === "HK1" ? "CK1" : "CK2";
+const gkAuto = examScoreMap[`${gkCode}|${maHs}|${mon}`] || "";
+const ckAuto = examScoreMap[`${ckCode}|${maHs}|${mon}`] || "";
+const gkEff = gkAuto !== "" ? gkAuto : (rec.gk_manual || "");
+const ckEff = ckAuto !== "" ? ckAuto : (rec.ck_manual || "");
+return calcDtbMhk(rec.tx1, rec.tx2, rec.tx3, rec.tx4, gkEff, ckEff);
+};
+const getStudentScoresForSem = (maHs) => subjectsList.map((m) => {
+if (sem === "CN") {
+const d1 = calcHkDtb("HK1", maHs, m);
+const d2 = calcHkDtb("HK2", maHs, m);
+return (d1 !== null && d2 !== null) ? Math.round(((d1 + 2 * d2) / 3) * 10) / 10 : null;
+}
+return calcHkDtb(sem, maHs, m);
+});
+const existingGrades = [...new Set(data.students.map((s) => (String(s.lop || "").match(/^(\d+)/) || [])[1]).filter(Boolean))].sort();
+const scopedStudents = data.students.filter((s) => gradeFilter === "ALL" || ((String(s.lop || "").match(/^(\d+)/) || [])[1] || "") === gradeFilter);
+const classNames = [...new Set(scopedStudents.map((s) => s.lop).filter(Boolean))].sort((a, b) => a.localeCompare(b, "vi", { numeric: true }));
+const pct = (n, d) => (d > 0 ? ((n * 100) / d).toFixed(1) + "%" : "0%");
+const rows = classNames
+.filter((lop) => !classSearch.trim() || lop.toLowerCase().includes(classSearch.trim().toLowerCase()))
+.map((lop, idx) => {
+const sts = scopedStudents.filter((s) => s.lop === lop);
+const c = { XUAT_SAC: 0, TOT: 0, KHA: 0, DAT: 0, CHUA_DAT: 0, CHUA_DU: 0 };
+sts.forEach((st) => {
+const xl = classifyTT22(getStudentScoresForSem(st.ma_hs), subjectsList.length);
+c[xl.code] = (c[xl.code] || 0) + 1;
+});
+const du8 = sts.length - c.CHUA_DU;
+return { stt: idx + 1, lop, ss: sts.length, du8, ...c, xsTot: c.XUAT_SAC + c.TOT };
+});
+const tot = rows.reduce((acc, r) => ({
+ss: acc.ss + r.ss,
+du8: acc.du8 + r.du8,
+XUAT_SAC: acc.XUAT_SAC + r.XUAT_SAC,
+TOT: acc.TOT + r.TOT,
+KHA: acc.KHA + r.KHA,
+DAT: acc.DAT + r.DAT,
+CHUA_DAT: acc.CHUA_DAT + r.CHUA_DAT,
+xsTot: acc.xsTot + r.xsTot
+}), { ss: 0, du8: 0, XUAT_SAC: 0, TOT: 0, KHA: 0, DAT: 0, CHUA_DAT: 0, xsTot: 0 });
+const semLabel = sem === "HK1" ? "HỌC KỲ I" : sem === "HK2" ? "HỌC KỲ II" : "CẢ NĂM";
+const scopeLabel = gradeFilter === "ALL" ? "TOÀN TRƯỜNG" : `KHỐI ${gradeFilter}`;
+const exportExcel = () => {
+const aoa = [
+[`THỐNG KÊ XẾP LOẠI HỌC TẬP THEO THÔNG TƯ 22 — ${semLabel} — ${scopeLabel} (${data.config.school_year})`],
+[data.config.school_name],
+[],
+["STT", "Lớp", "Sĩ số", "Đủ 8 môn", "Xuất sắc (SL)", "Xuất sắc (%)", "Tốt/Giỏi (SL)", "Tốt/Giỏi (%)", "Khá (SL)", "Khá (%)", "Đạt (SL)", "Đạt (%)", "Chưa đạt (SL)", "Chưa đạt (%)", "Tổng XS+Giỏi (SL)", "Tổng XS+Giỏi (%)"]
+];
+rows.forEach((r) => {
+const denom = r.du8 || r.ss;
+aoa.push([
+r.stt, r.lop, r.ss, r.du8,
+r.XUAT_SAC, pct(r.XUAT_SAC, denom),
+r.TOT, pct(r.TOT, denom),
+r.KHA, pct(r.KHA, denom),
+r.DAT, pct(r.DAT, denom),
+r.CHUA_DAT, pct(r.CHUA_DAT, denom),
+r.xsTot, pct(r.xsTot, denom)
+]);
+});
+const tDenom = tot.du8 || tot.ss;
+aoa.push([
+"", scopeLabel, tot.ss, tot.du8,
+tot.XUAT_SAC, pct(tot.XUAT_SAC, tDenom),
+tot.TOT, pct(tot.TOT, tDenom),
+tot.KHA, pct(tot.KHA, tDenom),
+tot.DAT, pct(tot.DAT, tDenom),
+tot.CHUA_DAT, pct(tot.CHUA_DAT, tDenom),
+tot.xsTot, pct(tot.xsTot, tDenom)
+]);
+const wb = XLSX.utils.book_new();
+XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), `XepLoai_${sem}`);
+XLSX.writeFile(wb, `ThongKe_XepLoai_TT22_${sem}_${gradeFilter === "ALL" ? "ToanTruong" : "Khoi" + gradeFilter}.xlsx`);
+notify(`📊 Đã xuất Excel Thống kê Xếp loại TT22 (${semLabel} — ${scopeLabel})!`);
+};
+const tDenom = tot.du8 || tot.ss;
+return (
+<div className="space-y-4">
+<div className="bg-white rounded-2xl border border-slate-200 p-3.5 flex flex-wrap items-center justify-between gap-2.5 no-print">
+<div className="flex flex-wrap items-center gap-2">
+<select value={sem} onChange={(e) => setSem(e.target.value)} className="px-3 py-2 text-xs font-bold rounded-xl border border-indigo-300 bg-indigo-50 text-indigo-950">
+<option value="HK1">📚 Học Kỳ I</option>
+<option value="HK2">📘 Học Kỳ II</option>
+<option value="CN">🏆 Cả Năm</option>
+</select>
+<div className="flex flex-wrap gap-1">
+<button onClick={() => setGradeFilter("ALL")} className={`px-3 py-2 text-xs font-bold rounded-xl border transition ${gradeFilter === "ALL" ? "bg-slate-900 text-white border-slate-900" : "bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-400"}`}>
+Toàn trường
+</button>
+{existingGrades.map((g) => (
+<button key={g} onClick={() => setGradeFilter(g)} className={`px-3 py-2 text-xs font-bold rounded-xl border transition ${gradeFilter === g ? "bg-sky-700 text-white border-sky-700" : "bg-slate-50 text-slate-700 border-slate-200 hover:border-sky-400"}`}>
+Khối {g}
+</button>
+))}
+</div>
+<input value={classSearch} onChange={(e) => setClassSearch(e.target.value)} placeholder="🔍 Tìm lớp..." className="px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white w-36" />
+</div>
+<div className="flex flex-wrap gap-1.5">
+<button onClick={exportExcel} className="px-3.5 py-2 text-xs font-bold rounded-xl bg-emerald-600 text-white hover:bg-emerald-700">📊 Xuất Excel Xếp Loại</button>
+<button onClick={() => window.print()} className="px-3.5 py-2 text-xs font-bold rounded-xl bg-slate-900 text-white hover:bg-slate-700">🖨️ In / PDF</button>
+</div>
+</div>
+<div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+<div className="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-center">
+<div className="text-[11px] font-bold text-amber-800">🏆 Xuất sắc</div>
+<div className="text-xl font-extrabold text-amber-950 mt-0.5">{tot.XUAT_SAC}</div>
+<div className="text-[11px] font-bold text-amber-700">{pct(tot.XUAT_SAC, tDenom)}</div>
+</div>
+<div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-center">
+<div className="text-[11px] font-bold text-emerald-800">🌟 Tốt (Giỏi)</div>
+<div className="text-xl font-extrabold text-emerald-900 mt-0.5">{tot.TOT}</div>
+<div className="text-[11px] font-bold text-emerald-700">{pct(tot.TOT, tDenom)}</div>
+</div>
+<div className="p-3 rounded-2xl bg-sky-50 border border-sky-200 text-center">
+<div className="text-[11px] font-bold text-sky-800">📘 Khá</div>
+<div className="text-xl font-extrabold text-sky-900 mt-0.5">{tot.KHA}</div>
+<div className="text-[11px] font-bold text-sky-700">{pct(tot.KHA, tDenom)}</div>
+</div>
+<div className="p-3 rounded-2xl bg-indigo-50 border border-indigo-200 text-center">
+<div className="text-[11px] font-bold text-indigo-800">✅ Đạt</div>
+<div className="text-xl font-extrabold text-indigo-900 mt-0.5">{tot.DAT}</div>
+<div className="text-[11px] font-bold text-indigo-700">{pct(tot.DAT, tDenom)}</div>
+</div>
+<div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-center">
+<div className="text-[11px] font-bold text-rose-800">⚠️ Chưa đạt</div>
+<div className="text-xl font-extrabold text-rose-900 mt-0.5">{tot.CHUA_DAT}</div>
+<div className="text-[11px] font-bold text-rose-700">{pct(tot.CHUA_DAT, tDenom)}</div>
+</div>
+<div className="p-3 rounded-2xl bg-purple-50 border border-purple-200 text-center">
+<div className="text-[11px] font-bold text-purple-800">⭐ Tổng XS + Giỏi</div>
+<div className="text-xl font-extrabold text-purple-900 mt-0.5">{tot.xsTot}</div>
+<div className="text-[11px] font-bold text-purple-700">{pct(tot.xsTot, tDenom)}</div>
+</div>
+</div>
+<div className="print-card bg-white rounded-2xl border border-slate-200 p-3 sm:p-5 space-y-3 shadow-sm">
+<div className="text-center">
+<h2 className="font-extrabold text-xs sm:text-base uppercase text-slate-900">
+THỐNG KÊ XẾP LOẠI HỌC TẬP (TT22) TỪNG LỚP — {semLabel} — {scopeLabel} — NĂM HỌC {data.config.school_year}
+</h2>
+<p className="text-[11px] text-slate-500 mt-0.5">Tính trên học sinh đã có đủ ĐTB 8 môn (tỷ lệ % tính theo số HS đủ 8 môn)</p>
+</div>
+<div className="overflow-x-auto touch-scroll">
+<table className="w-full text-xs text-center border-collapse border border-slate-300 whitespace-nowrap">
+<thead>
+<tr className="bg-slate-900 text-white text-[11px]">
+<th className="border border-slate-700 p-2">STT</th>
+<th className="border border-slate-700 p-2">Lớp</th>
+<th className="border border-slate-700 p-2">Sĩ số</th>
+<th className="border border-slate-700 p-2">Đủ 8 môn</th>
+<th className="border border-slate-700 p-2 bg-amber-900">🏆 Xuất sắc</th>
+<th className="border border-slate-700 p-2 bg-emerald-900">🌟 Tốt (Giỏi)</th>
+<th className="border border-slate-700 p-2 bg-sky-900">📘 Khá</th>
+<th className="border border-slate-700 p-2 bg-indigo-900">✅ Đạt</th>
+<th className="border border-slate-700 p-2 bg-rose-900">⚠️ Chưa đạt</th>
+<th className="border border-slate-700 p-2 bg-purple-900">⭐ Tổng XS+Giỏi</th>
+</tr>
+</thead>
+<tbody>
+{rows.map((r) => {
+const denom = r.du8 || r.ss;
+return (
+<tr key={r.lop} className="hover:bg-slate-50">
+<td className="border border-slate-200 p-2 text-slate-500">{r.stt}</td>
+<td className="border border-slate-200 p-2 font-extrabold text-slate-900">{r.lop}</td>
+<td className="border border-slate-200 p-2">{r.ss}</td>
+<td className="border border-slate-200 p-2 font-semibold text-slate-600">{r.du8}</td>
+<td className="border border-slate-200 p-2 bg-amber-50/40 font-bold text-amber-950">{r.XUAT_SAC} <span className="text-[10px] font-normal text-amber-700">({pct(r.XUAT_SAC, denom)})</span></td>
+<td className="border border-slate-200 p-2 bg-emerald-50/40 font-bold text-emerald-900">{r.TOT} <span className="text-[10px] font-normal text-emerald-700">({pct(r.TOT, denom)})</span></td>
+<td className="border border-slate-200 p-2 bg-sky-50/40 font-bold text-sky-900">{r.KHA} <span className="text-[10px] font-normal text-sky-700">({pct(r.KHA, denom)})</span></td>
+<td className="border border-slate-200 p-2 bg-indigo-50/30 font-semibold text-indigo-900">{r.DAT} <span className="text-[10px] font-normal text-indigo-700">({pct(r.DAT, denom)})</span></td>
+<td className="border border-slate-200 p-2 bg-rose-50/40 font-bold text-rose-800">{r.CHUA_DAT} <span className="text-[10px] font-normal text-rose-600">({pct(r.CHUA_DAT, denom)})</span></td>
+<td className="border border-slate-200 p-2 bg-purple-50/50 font-extrabold text-purple-900">{r.xsTot} <span className="text-[10px] font-bold text-purple-700">({pct(r.xsTot, denom)})</span></td>
+</tr>
+);
+})}
+{rows.length > 0 ? (
+<tr className="bg-slate-100 font-extrabold text-slate-900">
+<td colSpan="2" className="border border-slate-300 p-2">{scopeLabel}</td>
+<td className="border border-slate-300 p-2">{tot.ss}</td>
+<td className="border border-slate-300 p-2">{tot.du8}</td>
+<td className="border border-slate-300 p-2 text-amber-950">{tot.XUAT_SAC} ({pct(tot.XUAT_SAC, tDenom)})</td>
+<td className="border border-slate-300 p-2 text-emerald-900">{tot.TOT} ({pct(tot.TOT, tDenom)})</td>
+<td className="border border-slate-300 p-2 text-sky-900">{tot.KHA} ({pct(tot.KHA, tDenom)})</td>
+<td className="border border-slate-300 p-2 text-indigo-900">{tot.DAT} ({pct(tot.DAT, tDenom)})</td>
+<td className="border border-slate-300 p-2 text-rose-800">{tot.CHUA_DAT} ({pct(tot.CHUA_DAT, tDenom)})</td>
+<td className="border border-slate-300 p-2 text-purple-900">{tot.xsTot} ({pct(tot.xsTot, tDenom)})</td>
+</tr>
+) : (
+<tr><td colSpan="10" className="p-8 text-slate-400">Chưa có lớp nào trong phạm vi đang chọn.</td></tr>
+)}
+</tbody>
+</table>
+</div>
+</div>
+</div>
+);
+}
 function GradeStatsView({ data, filterExam, setFilterExam, notify }) {
+const [statsMode, setStatsMode] = useState("exam"); // "exam" | "tt22"
 const activeExamObj = data.exams.find((e) => e.ma_ky_thi === filterExam) || data.exams[0];
 const allowedGrades = (activeExamObj?.khoi_ap_dung || "6,7,8,9").split(",").map((g) => g.trim()).filter(Boolean);
 const existingGrades = [...new Set(data.students.map((s) => (String(s.lop || "").match(/^(\d+)/) || [])[1]).filter(Boolean))];
@@ -3058,6 +3276,24 @@ XLSX.writeFile(wb, `ThongKe_${activeExamObj.ma_ky_thi}_Khoi${grade}.xlsx`);
 notify(`📊 Đã xuất file Excel Thống kê Khối ${grade} (5 sheet)!`);
 };
 return (
+<div className="space-y-4">
+<div className="flex flex-wrap gap-2 no-print">
+<button
+onClick={() => setStatsMode("exam")}
+className={`px-4 py-2 rounded-xl text-xs font-bold border transition ${statsMode === "exam" ? "bg-sky-700 text-white border-sky-700 shadow-sm" : "bg-white text-slate-700 border-slate-200 hover:border-sky-400"}`}
+>
+📋 Thống Kê Kỳ Kiểm Tra (4 môn)
+</button>
+<button
+onClick={() => setStatsMode("tt22")}
+className={`px-4 py-2 rounded-xl text-xs font-bold border transition ${statsMode === "tt22" ? "bg-amber-600 text-white border-amber-600 shadow-sm" : "bg-white text-slate-700 border-slate-200 hover:border-amber-400"}`}
+>
+🏆 Thống Kê Xếp Loại TT22 (Xuất sắc / Giỏi từng lớp)
+</button>
+</div>
+{statsMode === "tt22" ? (
+<AdminTt22StatsPanel data={data} notify={notify} />
+) : (
 <div className="space-y-5">
 <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3 no-print">
 <div className="flex flex-wrap items-center gap-2">
@@ -3245,6 +3481,8 @@ grade={grade}
 gradeStudents={gradeStudents}
 classNames={classNames}
 />
+</div>
+)}
 </div>
 );
 }
@@ -3955,6 +4193,7 @@ const [viewMode, setViewMode] = useState("summary8"); // "single" | "summary8" |
 const [editMode, setEditMode] = useState(allowEdit);
 const canEdit = allowEdit && editMode;
 const [txSearch, setTxSearch] = useState("");
+const [xlFilter, setXlFilter] = useState("ALL"); // "ALL" | "XUAT_SAC" | "TOT" | "KHA" | "DAT" | "CHUA_DAT"
 const [drafts, setDrafts] = useState({});
 const [summaryDrafts, setSummaryDrafts] = useState({}); // key: `${ma_hs}|${mon}` -> dtb string
 const [dirty, setDirty] = useState(false);
@@ -4479,8 +4718,8 @@ className={`px-3 py-1.5 text-xs font-extrabold rounded-xl shadow-sm transition w
 </div>
 {viewMode === "fullYear" ? (() => {
 const fyList = classStudents.filter((st) => !txSearch.trim() || (st.sbd + " " + st.ma_hs + " " + st.ho_ten).toLowerCase().includes(txSearch.trim().toLowerCase()));
-const fyCounts = { XUAT_SAC: 0, TOT: 0, KHA: 0, DAT: 0, CHUA_DAT: 0 };
-const fyRows = fyList.map((st) => {
+const fyCounts = { XUAT_SAC: 0, TOT: 0, KHA: 0, DAT: 0, CHUA_DAT: 0, CHUA_DU: 0 };
+const fyAllRows = fyList.map((st) => {
 const resList = subjectsList.map((m) => computeFullYearDtb(st.ma_hs, m));
 const cns = resList.map((r) => r.cn);
 const valid = cns.filter((v) => v !== null);
@@ -4489,6 +4728,10 @@ const xl = classifyTT22(cns, subjectsList.length);
 if (fyCounts[xl.code] !== undefined) fyCounts[xl.code]++;
 return { st, resList, overall, xl };
 });
+const fyDu8 = fyList.length - fyCounts.CHUA_DU;
+const fyDenom = fyDu8 || fyList.length;
+const fyPct = (n) => (fyDenom > 0 ? ((n * 100) / fyDenom).toFixed(1) + "%" : "0%");
+const fyRows = xlFilter === "ALL" ? fyAllRows : fyAllRows.filter((r) => r.xl.code === xlFilter);
 return (
 <div className="print-card space-y-2.5">
 <div className="flex flex-wrap items-center justify-between border-b border-slate-200 pb-2 text-sm font-extrabold text-slate-900">
@@ -4497,11 +4740,13 @@ return (
 <span>NĂM HỌC {schoolYear}</span>
 </div>
 <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
-<span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-950 border border-amber-300">🏆 Xuất sắc: {fyCounts.XUAT_SAC}</span>
-<span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300">🌟 Tốt (Giỏi): {fyCounts.TOT}</span>
-<span className="px-2.5 py-1 rounded-full bg-sky-100 text-sky-900 border border-sky-300">📘 Khá: {fyCounts.KHA}</span>
-<span className="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200">✅ Đạt: {fyCounts.DAT}</span>
-<span className="px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 border border-rose-300">⚠️ Chưa đạt: {fyCounts.CHUA_DAT}</span>
+<button type="button" onClick={() => setXlFilter("ALL")} className={`px-2.5 py-1 rounded-full border transition ${xlFilter === "ALL" ? "bg-slate-900 text-white border-slate-900" : "bg-slate-100 text-slate-700 border-slate-200"}`}>Tất cả: {fyList.length}</button>
+<button type="button" onClick={() => setXlFilter(xlFilter === "XUAT_SAC" ? "ALL" : "XUAT_SAC")} className={`px-2.5 py-1 rounded-full border transition ${xlFilter === "XUAT_SAC" ? "bg-amber-500 text-white border-amber-600" : "bg-amber-100 text-amber-950 border-amber-300"}`}>🏆 Xuất sắc: {fyCounts.XUAT_SAC} ({fyPct(fyCounts.XUAT_SAC)})</button>
+<button type="button" onClick={() => setXlFilter(xlFilter === "TOT" ? "ALL" : "TOT")} className={`px-2.5 py-1 rounded-full border transition ${xlFilter === "TOT" ? "bg-emerald-600 text-white border-emerald-700" : "bg-emerald-100 text-emerald-900 border-emerald-300"}`}>🌟 Tốt/Giỏi: {fyCounts.TOT} ({fyPct(fyCounts.TOT)})</button>
+<button type="button" onClick={() => setXlFilter(xlFilter === "KHA" ? "ALL" : "KHA")} className={`px-2.5 py-1 rounded-full border transition ${xlFilter === "KHA" ? "bg-sky-600 text-white border-sky-700" : "bg-sky-100 text-sky-900 border-sky-300"}`}>📘 Khá: {fyCounts.KHA} ({fyPct(fyCounts.KHA)})</button>
+<button type="button" onClick={() => setXlFilter(xlFilter === "DAT" ? "ALL" : "DAT")} className={`px-2.5 py-1 rounded-full border transition ${xlFilter === "DAT" ? "bg-indigo-600 text-white border-indigo-700" : "bg-indigo-50 text-indigo-800 border-indigo-200"}`}>✅ Đạt: {fyCounts.DAT} ({fyPct(fyCounts.DAT)})</button>
+<button type="button" onClick={() => setXlFilter(xlFilter === "CHUA_DAT" ? "ALL" : "CHUA_DAT")} className={`px-2.5 py-1 rounded-full border transition ${xlFilter === "CHUA_DAT" ? "bg-rose-600 text-white border-rose-700" : "bg-rose-100 text-rose-800 border-rose-300"}`}>⚠️ Chưa đạt: {fyCounts.CHUA_DAT} ({fyPct(fyCounts.CHUA_DAT)})</button>
+<span className="px-2.5 py-1 rounded-full bg-purple-100 text-purple-900 border border-purple-300">⭐ XS+Giỏi: {fyCounts.XUAT_SAC + fyCounts.TOT} ({fyPct(fyCounts.XUAT_SAC + fyCounts.TOT)})</span>
 </div>
 <div className="overflow-x-auto touch-scroll">
 <table className="w-full text-xs text-left border border-slate-300">
@@ -4568,8 +4813,8 @@ className="p-1.5 text-center border border-slate-200"
 );
 })() : viewMode === "summary8" ? (() => {
 const sList = classStudents.filter((st) => !txSearch.trim() || (st.sbd + " " + st.ma_hs + " " + st.ho_ten).toLowerCase().includes(txSearch.trim().toLowerCase()));
-const sCounts = { XUAT_SAC: 0, TOT: 0, KHA: 0, DAT: 0, CHUA_DAT: 0 };
-const sRows = sList.map((st) => {
+const sCounts = { XUAT_SAC: 0, TOT: 0, KHA: 0, DAT: 0, CHUA_DAT: 0, CHUA_DU: 0 };
+const sAllRows = sList.map((st) => {
 const rowDtbs = subjectsList.map((m) => {
 const manual = summaryDrafts[`${st.ma_hs}|${m}`];
 if (manual !== undefined && String(manual).trim() !== "" && !isNaN(parseFloat(String(manual).replace(",", ".")))) {
@@ -4583,6 +4828,10 @@ const xl = classifyTT22(rowDtbs, subjectsList.length);
 if (sCounts[xl.code] !== undefined) sCounts[xl.code]++;
 return { st, rowDtbs, overall, xl };
 });
+const sDu8 = sList.length - sCounts.CHUA_DU;
+const sDenom = sDu8 || sList.length;
+const sPct = (n) => (sDenom > 0 ? ((n * 100) / sDenom).toFixed(1) + "%" : "0%");
+const sRows = xlFilter === "ALL" ? sAllRows : sAllRows.filter((r) => r.xl.code === xlFilter);
 return (
 <div className="print-card space-y-2.5">
 <div className="flex flex-wrap items-center justify-between border-b border-slate-200 pb-2 text-sm font-extrabold text-slate-900">
@@ -4591,11 +4840,13 @@ return (
 <span>{hk === "HK1" ? "HỌC KỲ I" : "HỌC KỲ II"} ({schoolYear})</span>
 </div>
 <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
-<span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-950 border border-amber-300">🏆 Xuất sắc: {sCounts.XUAT_SAC}</span>
-<span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300">🌟 Tốt (Giỏi): {sCounts.TOT}</span>
-<span className="px-2.5 py-1 rounded-full bg-sky-100 text-sky-900 border border-sky-300">📘 Khá: {sCounts.KHA}</span>
-<span className="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200">✅ Đạt: {sCounts.DAT}</span>
-<span className="px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 border border-rose-300">⚠️ Chưa đạt: {sCounts.CHUA_DAT}</span>
+<button type="button" onClick={() => setXlFilter("ALL")} className={`px-2.5 py-1 rounded-full border transition ${xlFilter === "ALL" ? "bg-slate-900 text-white border-slate-900" : "bg-slate-100 text-slate-700 border-slate-200"}`}>Tất cả: {sList.length}</button>
+<button type="button" onClick={() => setXlFilter(xlFilter === "XUAT_SAC" ? "ALL" : "XUAT_SAC")} className={`px-2.5 py-1 rounded-full border transition ${xlFilter === "XUAT_SAC" ? "bg-amber-500 text-white border-amber-600" : "bg-amber-100 text-amber-950 border-amber-300"}`}>🏆 Xuất sắc: {sCounts.XUAT_SAC} ({sPct(sCounts.XUAT_SAC)})</button>
+<button type="button" onClick={() => setXlFilter(xlFilter === "TOT" ? "ALL" : "TOT")} className={`px-2.5 py-1 rounded-full border transition ${xlFilter === "TOT" ? "bg-emerald-600 text-white border-emerald-700" : "bg-emerald-100 text-emerald-900 border-emerald-300"}`}>🌟 Tốt/Giỏi: {sCounts.TOT} ({sPct(sCounts.TOT)})</button>
+<button type="button" onClick={() => setXlFilter(xlFilter === "KHA" ? "ALL" : "KHA")} className={`px-2.5 py-1 rounded-full border transition ${xlFilter === "KHA" ? "bg-sky-600 text-white border-sky-700" : "bg-sky-100 text-sky-900 border-sky-300"}`}>📘 Khá: {sCounts.KHA} ({sPct(sCounts.KHA)})</button>
+<button type="button" onClick={() => setXlFilter(xlFilter === "DAT" ? "ALL" : "DAT")} className={`px-2.5 py-1 rounded-full border transition ${xlFilter === "DAT" ? "bg-indigo-600 text-white border-indigo-700" : "bg-indigo-50 text-indigo-800 border-indigo-200"}`}>✅ Đạt: {sCounts.DAT} ({sPct(sCounts.DAT)})</button>
+<button type="button" onClick={() => setXlFilter(xlFilter === "CHUA_DAT" ? "ALL" : "CHUA_DAT")} className={`px-2.5 py-1 rounded-full border transition ${xlFilter === "CHUA_DAT" ? "bg-rose-600 text-white border-rose-700" : "bg-rose-100 text-rose-800 border-rose-300"}`}>⚠️ Chưa đạt: {sCounts.CHUA_DAT} ({sPct(sCounts.CHUA_DAT)})</button>
+<span className="px-2.5 py-1 rounded-full bg-purple-100 text-purple-900 border border-purple-300">⭐ XS+Giỏi: {sCounts.XUAT_SAC + sCounts.TOT} ({sPct(sCounts.XUAT_SAC + sCounts.TOT)})</span>
 </div>
 <div className="overflow-x-auto touch-scroll">
 <table className="w-full text-xs text-left border border-slate-300">
