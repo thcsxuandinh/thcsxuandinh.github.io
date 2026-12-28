@@ -735,7 +735,7 @@ return (
 <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
 <div>
 <div className="font-extrabold text-slate-900 text-sm">{previewStudent.ho_ten}</div>
-<div className="text-slate-500">Lớp {previewStudent.lop} • SBD: {previewStudent.sbd || previewStudent.ma_hs}{previewStudent.ngay_sinh ? ` • NS: ${previewStudent.ngay_sinh}` : ""}{previewStudent.sdt ? ` • SĐT PH: ${previewStudent.sdt}` : ""}</div>
+<div className="text-slate-500">Lớp {previewStudent.lop} • SBD: {previewStudent.sbd || previewStudent.ma_hs}{previewStudent.ngay_sinh ? ` • NS: ${previewStudent.ngay_sinh}` : ""}</div>
 </div>
 {curRk && (
 <div className="text-right">
@@ -1747,7 +1747,7 @@ return (
 <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
 <div>
 <div className="font-extrabold text-slate-900 text-sm">{previewStudent.ho_ten}</div>
-<div className="text-slate-500">Lớp {previewStudent.lop} • SBD: {previewStudent.sbd || previewStudent.ma_hs}{previewStudent.ngay_sinh ? ` • NS: ${previewStudent.ngay_sinh}` : ""}{previewStudent.sdt ? ` • SĐT PH: ${previewStudent.sdt}` : ""}</div>
+<div className="text-slate-500">Lớp {previewStudent.lop} • SBD: {previewStudent.sbd || previewStudent.ma_hs}{previewStudent.ngay_sinh ? ` • NS: ${previewStudent.ngay_sinh}` : ""}</div>
 </div>
 {curRk && (
 <div className="text-right">
@@ -1891,20 +1891,13 @@ else notify(res.data.error || "Lỗi nhập Excel GVCN", "err");
 };
 const downloadStudentTemplate = () => {
 const aoa = [
-["STT", "SBD", "Họ tên", "Ngày sinh", "Giới tính", "Lớp học", "SĐT Phụ huynh"],
-[1, "008006", "Nguyễn Văn An", "15/05/2013", "Nam", "8A12", "0912345678"],
-[2, "009010", "Trần Thị Bình", "20/08/2012", "Nữ", "9A1", "0987654321"]
+["STT", "SBD", "Họ tên", "Ngày sinh", "Giới tính", "Lớp học"],
+[1, "008006", "Nguyễn Văn An", "15/05/2013", "Nam", "8A12"],
+[2, "009010", "Trần Thị Bình", "20/08/2012", "Nữ", "9A1"]
 ];
 const wb = XLSX.utils.book_new();
 XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), "DanhSachHocSinh");
 XLSX.writeFile(wb, "Mau_TaiKhoan_HocSinh_THCS_XuanDinh.xlsx");
-};
-const editStudentPhone = async (st) => {
-const next = window.prompt(`Nhập SĐT Phụ huynh nhận tin Zalo/SMS cho em ${st.ho_ten} (${st.lop}):`, st.sdt || "");
-if (next === null) return;
-const cleaned = normalizePhone(next);
-const res = await api("/api/admin/students", { method: "POST", body: JSON.stringify({ ...st, sdt: cleaned }) }, token);
-if (res.ok) { notify(`📞 Đã lưu SĐT phụ huynh của ${st.ho_ten}: ${cleaned || "(trống)"}`); load(); }
 };
 const downloadGvcnTemplate = () => {
 const aoa = [
@@ -1938,13 +1931,13 @@ const rows = byClass[cls].sort((a, b) => String(a.sbd || "").localeCompare(Strin
 const aoa = [
 [`DANH SÁCH TÀI KHOẢN XEM ĐIỂM LỚP ${cls} — ${data.config.school_name}`],
 [`Trang web xem điểm: ${siteUrl} (Khuyến nghị đổi mật khẩu sau khi đăng nhập lần đầu)`],
-["STT", "SBD", "Họ và tên", "Ngày sinh", "Lớp", "SĐT Phụ huynh", "Tên đăng nhập", "Mật khẩu"]
+["STT", "SBD", "Họ và tên", "Ngày sinh", "Lớp", "Tên đăng nhập", "Mật khẩu"]
 ];
 rows.forEach((s, idx) => {
-aoa.push([idx + 1, s.sbd, s.ho_ten, s.ngay_sinh, s.lop, s.sdt || "", s.tai_khoan, s.mat_khau]);
+aoa.push([idx + 1, s.sbd, s.ho_ten, s.ngay_sinh, s.lop, s.tai_khoan, s.mat_khau]);
 });
 const ws = XLSX.utils.aoa_to_sheet(aoa);
-ws["!cols"] = [{ wch: 6 }, { wch: 12 }, { wch: 24 }, { wch: 13 }, { wch: 9 }, { wch: 14 }, { wch: 20 }, { wch: 14 }];
+ws["!cols"] = [{ wch: 6 }, { wch: 12 }, { wch: 24 }, { wch: 13 }, { wch: 9 }, { wch: 20 }, { wch: 14 }];
 XLSX.utils.book_append_sheet(wb, ws, cls.replace(/[\\/?*[\]:]/g, "-").slice(0, 31));
 });
 const fname = studentClassFilter === "ALL"
@@ -2044,7 +2037,6 @@ ho_ten: hoTen,
 ngay_sinh: ngaySinh,
 gioi_tinh: String(findVal(["giới tính", "gioi tinh"])).trim(),
 lop: String(findVal(["lớp", "lop"])).trim(),
-sdt: normalizePhone(findVal(["sđt", "sdt", "điện thoại", "dien thoai", "zalo", "phone"])),
 ghi_chu: String(findVal(["ghi chú", "ghi chu"])).trim(),
 tai_khoan: String(findVal(["tài khoản", "tai khoan", "user"])).trim() || slugifyName(hoTen),
 mat_khau: rawPwd || dobToPassword8(ngaySinh),
@@ -2694,7 +2686,6 @@ className="px-3.5 py-2 text-xs font-bold rounded-xl bg-rose-600 text-white hover
 <th className="p-2.5">SBD</th>
 <th className="p-2.5">Họ tên</th>
 <th className="p-2.5">Lớp</th>
-<th className="p-2.5">SĐT Phụ huynh</th>
 <th className="p-2.5">Trạng thái</th>
 <th className="p-2.5 text-right">Quản lý tài khoản</th>
 </tr>
@@ -2706,11 +2697,6 @@ className="px-3.5 py-2 text-xs font-bold rounded-xl bg-rose-600 text-white hover
 <td className="p-2.5 text-slate-500">{st.sbd || st.ma_hs}</td>
 <td className="p-2.5 font-semibold text-slate-900">{st.ho_ten}</td>
 <td className="p-2.5 font-medium">{st.lop}</td>
-<td className="p-2.5">
-<button onClick={() => editStudentPhone(st)} className="text-xs font-semibold text-sky-700 hover:underline">
-{st.sdt ? `📞 ${st.sdt}` : "+ Thêm SĐT"}
-</button>
-</td>
 <td className="p-2.5">
 <button onClick={() => toggleStudentLock(st)} className={`px-2.5 py-1 rounded-full font-bold ${st.trang_thai === "ACTIVE" ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-700"}`}>
 {st.trang_thai === "ACTIVE" ? "✓ Hoạt động" : "🔒 Đã khóa"}
@@ -4105,11 +4091,11 @@ return (
 );
 }
 function AddStudentModal({ token, onClose, onDone }) {
-const [f, setF] = useState({ sbd: "", ho_ten: "", tai_khoan: "", ngay_sinh: "", gioi_tinh: "Nữ", lop: "8A12", sdt: "", mat_khau: "" });
+const [f, setF] = useState({ sbd: "", ho_ten: "", tai_khoan: "", ngay_sinh: "", gioi_tinh: "Nữ", lop: "8A12", mat_khau: "" });
 const submit = async () => {
 const tk = f.tai_khoan || slugifyName(f.ho_ten);
 const pwd = f.mat_khau || dobToPassword8(f.ngay_sinh);
-const res = await api("/api/admin/students", { method: "POST", body: JSON.stringify({ ...f, sdt: normalizePhone(f.sdt), tai_khoan: tk, mat_khau: pwd, ma_hs: f.sbd || tk.toUpperCase() }) }, token);
+const res = await api("/api/admin/students", { method: "POST", body: JSON.stringify({ ...f, tai_khoan: tk, mat_khau: pwd, ma_hs: f.sbd || tk.toUpperCase() }) }, token);
 if (res.ok) onDone();
 };
 return (
@@ -4123,8 +4109,7 @@ return (
 <select value={f.gioi_tinh} onChange={(e) => setF({ ...f, gioi_tinh: e.target.value })} className="p-2.5 rounded-lg border border-slate-200 bg-white">
 <option value="Nữ">Nữ</option><option value="Nam">Nam</option>
 </select>
-<input value={f.sdt} onChange={(e) => setF({ ...f, sdt: e.target.value })} placeholder="SĐT Phụ huynh (Zalo/SMS)" className="p-2.5 rounded-lg border border-slate-200" />
-<input value={f.mat_khau} onChange={(e) => setF({ ...f, mat_khau: e.target.value })} placeholder="Mật khẩu (8 số ngày sinh)" className="col-span-2 p-2.5 rounded-lg border border-slate-200" />
+<input value={f.mat_khau} onChange={(e) => setF({ ...f, mat_khau: e.target.value })} placeholder="Mật khẩu (8 số ngày sinh)" className="p-2.5 rounded-lg border border-slate-200" />
 </div>
 <div className="flex justify-end gap-2">
 <button onClick={onClose} className="px-4 py-2 text-xs rounded-lg bg-slate-100">Hủy</button>
