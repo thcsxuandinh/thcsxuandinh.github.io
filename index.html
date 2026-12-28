@@ -116,21 +116,41 @@ lines.push(parts.join(" | "));
 }
 return lines.join("\n");
 };
-const openZaloWithMsg = (sdt, msg, notify) => {
-const phone = normalizePhone(sdt);
-if (!phone) return notify("Học sinh chưa có SĐT phụ huynh!", "err");
-if (navigator.clipboard) {
-navigator.clipboard.writeText(msg).catch(() => {});
+const copyScoreMsg = (msg, studentName, notify) => {
+const done = () => notify(`📋 Đã sao chép tin nhắn điểm của ${studentName} — chỉ cần dán vào Zalo/SMS!`);
+if (navigator.clipboard && navigator.clipboard.writeText) {
+navigator.clipboard.writeText(msg).then(done).catch(() => {
+try {
+const ta = document.createElement("textarea");
+ta.value = msg;
+ta.style.position = "fixed";
+ta.style.opacity = "0";
+document.body.appendChild(ta);
+ta.select();
+document.execCommand("copy");
+document.body.removeChild(ta);
+done();
+} catch {
+notify("Không thể sao chép tự động trên trình duyệt này.", "err");
 }
-notify(`📋 Đã copy tin nhắn điểm! Đang mở Zalo ${phone} — bấm Dán (Ctrl+V) và Gửi.`);
-window.open(`https://zalo.me/${phone}`, "_blank", "noopener,noreferrer");
+});
+} else {
+try {
+const ta = document.createElement("textarea");
+ta.value = msg;
+ta.style.position = "fixed";
+ta.style.opacity = "0";
+document.body.appendChild(ta);
+ta.select();
+document.execCommand("copy");
+document.body.removeChild(ta);
+done();
+} catch {
+notify("Không thể sao chép tự động trên trình duyệt này.", "err");
+}
+}
 };
-const openSmsWithMsg = (sdt, msg, notify) => {
-const phone = normalizePhone(sdt);
-if (!phone) return notify("Học sinh chưa có SĐT phụ huynh!", "err");
-window.location.href = `sms:${phone}?body=${encodeURIComponent(msg)}`;
-};
-const buildTx8Message = (schoolName, schoolYear, label, student, subjects, dtbList, overallAvg) => {
+const buildTx8Message = (schoolName, schoolYear, label, student, subjects, dtbList, overallAvg, xlLabel) => {
 const lines = [
 `[${schoolName}] Bảng điểm 8 môn — ${label} (${schoolYear})`,
 `Học sinh: ${student.ho_ten} (Lớp ${student.lop} - SBD: ${student.sbd || student.ma_hs})`
@@ -140,6 +160,7 @@ const v = dtbList[i];
 lines.push(`- ${m}: ${v !== null && v !== undefined ? Number(v).toFixed(1) : "—"}`);
 });
 if (overallAvg && overallAvg !== "—") lines.push(`=> ĐTB chung các môn: ${overallAvg}`);
+if (xlLabel && xlLabel !== "Chưa đủ 8 môn") lines.push(`=> Xếp loại học tập (TT22): ${xlLabel}`);
 return lines.join("\n");
 };
 const normalizeSubjectHeader = (h) => {
@@ -1651,7 +1672,7 @@ className="w-full sm:w-48 px-3 py-2 text-xs rounded-xl border border-slate-200 b
 <th className="p-2.5 text-center bg-emerald-900">Hạng {khoiLabel}</th>
 )}
 {data.display_settings?.allow_gvcn_send_msg && (
-<th className="p-2.5 text-center bg-sky-800 no-print">Gửi Zalo/SMS</th>
+<th className="p-2.5 text-center bg-sky-800 no-print">Sao chép tin</th>
 )}
 </tr>
 </thead>
@@ -1690,15 +1711,14 @@ return <td key={m} className={`p-2.5 text-center font-semibold ${isLow ? "text-r
 <td className="p-2.5 text-center font-extrabold text-emerald-800 bg-emerald-50/50">{rk ? `${rk.rank_grade}/${rk.total_in_grade}` : "—"}</td>
 )}
 {data.display_settings?.allow_gvcn_send_msg && (
-<td className="p-2 text-center whitespace-nowrap space-x-1 no-print">
-{st.sdt ? (
-<>
-<button onClick={() => openZaloWithMsg(st.sdt, msg, notify)} title={`Gửi Zalo điểm ${activeExam.ten_ky_thi} tới ${st.sdt}`} className="px-2 py-1 rounded-lg bg-sky-600 text-white font-bold hover:bg-sky-700">💬 Zalo</button>
-<button onClick={() => openSmsWithMsg(st.sdt, msg, notify)} title={`Gửi SMS điểm ${activeExam.ten_ky_thi} tới ${st.sdt}`} className="px-2 py-1 rounded-lg bg-emerald-600 text-white font-bold hover:bg-emerald-700">✉️ SMS</button>
-</>
-) : (
-<span className="text-[10px] text-slate-400">Chưa có SĐT</span>
-)}
+<td className="p-2 text-center whitespace-nowrap no-print">
+<button
+onClick={() => copyScoreMsg(msg, st.ho_ten, notify)}
+title={`Sao chép tin nhắn điểm ${activeExam.ten_ky_thi} của ${st.ho_ten} để dán vào Zalo/SMS`}
+className="px-2.5 py-1 rounded-lg bg-sky-600 text-white font-bold hover:bg-sky-700"
+>
+📋 Sao chép
+</button>
 </td>
 )}
 </tr>
@@ -2442,7 +2462,7 @@ className="px-2 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 bor
 { key: "show_exam_rank_grade", label: "Hiển thị Xếp hạng Khối", desc: "Hiện ô Xếp hạng Khối trên phiếu Học sinh và cột Hạng Khối của GVCN", def: true },
 { key: "allow_gvcn_class_ranking", label: "Cho phép GVCN xem Xếp hạng lớp", desc: "Bật/tắt tab '🏆 Xếp Hạng Qua Các Kỳ' (Xếp hạng lớp theo Khối & Tiến bộ HS) trên màn hình GVCN", def: true },
 { key: "allow_gvcn_edit_tx", label: "Cho phép GVCN nhập/sửa Điểm Tổng Kết (8 môn)", desc: "Bật để GVCN nhập tay & Up Excel ĐTB 8 môn lớp mình; tắt khi đã chốt sổ (GVCN chỉ xem)", def: true },
-{ key: "allow_gvcn_send_msg", label: "Cho phép GVCN gửi Zalo / SMS", desc: "Hiện nút gửi điểm qua Zalo/SMS trên màn hình của GVCN", def: false },
+{ key: "allow_gvcn_send_msg", label: "Cho phép GVCN sao chép tin nhắn điểm", desc: "Hiện nút 📋 Sao chép tin nhắn điểm (tự dán vào Zalo/SMS, không dùng SĐT phụ huynh) trên màn hình GVCN", def: false },
 { key: "allow_feedback", label: "Báo sai sót — Mở cho Học sinh gửi", desc: "Bật/tắt nút 'Báo sai sót điểm' (Nhập sai / Phúc khảo) trên màn hình Học sinh", def: false },
 { key: "allow_gvcn_fix_feedback", label: "Báo sai sót — Khóa/Mở quyền GVCN sửa 'Nhập sai'", desc: "Bật để GVCN sửa trực tiếp điểm lỗi Nhập sai của lớp mình (Phúc khảo vẫn chỉ Admin sửa)", def: true },
 { key: "allow_admin_fix_feedback", label: "Báo sai sót — Khóa/Mở quyền Admin sửa điểm", desc: "Bật để Admin sửa trực tiếp cả Nhập sai & Phúc khảo; tắt khi đã chốt sổ điểm", def: true }
@@ -2545,7 +2565,7 @@ className="px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 focu
 <th className="p-2.5 text-center bg-sky-900">Tổng</th>
 <th className="p-2.5 text-center bg-amber-900">Hạng lớp</th>
 <th className="p-2.5 text-center bg-emerald-900">Hạng khối</th>
-<th className="p-2.5 text-right">Sửa / Gửi tin</th>
+<th className="p-2.5 text-right">Sửa / Sao chép</th>
 </tr>
 </thead>
 <tbody className="divide-y divide-slate-100">
@@ -2572,18 +2592,11 @@ className="px-2 py-1 rounded-lg bg-slate-900 text-white font-semibold hover:bg-s
 ✏️
 </button>
 <button
-onClick={() => st.sdt ? openZaloWithMsg(st.sdt, msg, notify) : editStudentPhone(st)}
-title={st.sdt ? `Gửi Zalo điểm ${activeExamObj.ten_ky_thi} tới ${st.sdt}` : "Chưa có SĐT — bấm để thêm SĐT phụ huynh"}
-className={`px-2 py-1 rounded-lg font-bold ${st.sdt ? "bg-sky-600 text-white hover:bg-sky-700" : "bg-slate-100 text-slate-500 hover:bg-slate-200"}`}
+onClick={() => copyScoreMsg(msg, st.ho_ten, notify)}
+title={`Sao chép tin nhắn điểm ${activeExamObj.ten_ky_thi} của ${st.ho_ten} để dán vào Zalo/SMS`}
+className="px-2.5 py-1 rounded-lg bg-sky-600 text-white font-bold hover:bg-sky-700"
 >
-💬 Zalo
-</button>
-<button
-onClick={() => st.sdt ? openSmsWithMsg(st.sdt, msg, notify) : editStudentPhone(st)}
-title={st.sdt ? `Gửi SMS điểm ${activeExamObj.ten_ky_thi} tới ${st.sdt}` : "Chưa có SĐT — bấm để thêm SĐT phụ huynh"}
-className={`px-2 py-1 rounded-lg font-bold ${st.sdt ? "bg-emerald-600 text-white hover:bg-emerald-700" : "bg-slate-100 text-slate-500 hover:bg-slate-200"}`}
->
-✉️ SMS
+📋 Sao chép
 </button>
 </td>
 </tr>
@@ -4759,12 +4772,12 @@ return (
 ))}
 <th className="p-2 text-center border border-slate-700 bg-emerald-900 w-20">ĐTB Cả năm</th>
 <th className="p-2 text-center border border-slate-700 bg-amber-900 whitespace-nowrap">Xếp loại (TT22)</th>
-{allowSendMsg && <th className="p-2 text-center border border-slate-700 bg-sky-800 no-print">Gửi tin</th>}
+{allowSendMsg && <th className="p-2 text-center border border-slate-700 bg-sky-800 no-print">Sao chép</th>}
 </tr>
 </thead>
 <tbody className="divide-y divide-slate-200">
 {fyRows.map(({ st, resList, overall, xl }, idx) => {
-const msgCn = allowSendMsg ? buildTx8Message(schoolName, schoolYear, "Cả Năm", st, subjectsList, resList.map((r) => r.cn), overall) : "";
+const msgCn = allowSendMsg ? buildTx8Message(schoolName, schoolYear, "Cả Năm", st, subjectsList, resList.map((r) => r.cn), overall, xl.label) : "";
 return (
 <tr key={st.ma_hs} className="hover:bg-slate-50">
 <td className="p-1.5 text-center text-slate-500 border border-slate-200">{idx + 1}</td>
@@ -4787,13 +4800,8 @@ className="p-1.5 text-center border border-slate-200"
 <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold whitespace-nowrap ${xl.cls}`}>{xl.badge}</span>
 </td>
 {allowSendMsg && (
-<td className="p-1 text-center whitespace-nowrap space-x-1 border border-slate-200 no-print">
-{st.sdt ? (
-<>
-<button onClick={() => openZaloWithMsg(st.sdt, msgCn, notify)} className="px-2 py-1 rounded bg-sky-600 text-white font-bold hover:bg-sky-700">💬</button>
-<button onClick={() => openSmsWithMsg(st.sdt, msgCn, notify)} className="px-2 py-1 rounded bg-emerald-600 text-white font-bold hover:bg-emerald-700">✉️</button>
-</>
-) : <span className="text-[10px] text-slate-400">—</span>}
+<td className="p-1 text-center whitespace-nowrap border border-slate-200 no-print">
+<button onClick={() => copyScoreMsg(msgCn, st.ho_ten, notify)} title="Sao chép bảng điểm Cả Năm để dán vào Zalo/SMS" className="px-2 py-1 rounded bg-sky-600 text-white font-bold hover:bg-sky-700">📋</button>
 </td>
 )}
 </tr>
@@ -4866,12 +4874,12 @@ className="p-2 text-center border border-slate-700 cursor-pointer hover:bg-sky-8
 ))}
 <th className="p-2 text-center border border-slate-700 bg-emerald-900 w-20">ĐTB chung</th>
 <th className="p-2 text-center border border-slate-700 bg-amber-900 whitespace-nowrap">Xếp loại (TT22)</th>
-{allowSendMsg && <th className="p-2 text-center border border-slate-700 bg-sky-800 no-print">Gửi tin</th>}
+{allowSendMsg && <th className="p-2 text-center border border-slate-700 bg-sky-800 no-print">Sao chép</th>}
 </tr>
 </thead>
 <tbody className="divide-y divide-slate-200">
 {sRows.map(({ st, rowDtbs, overall, xl }, idx) => {
-const msg8 = allowSendMsg ? buildTx8Message(schoolName, schoolYear, hk === "HK1" ? "Học Kỳ I" : "Học Kỳ II", st, subjectsList, rowDtbs, overall) : "";
+const msg8 = allowSendMsg ? buildTx8Message(schoolName, schoolYear, hk === "HK1" ? "Học Kỳ I" : "Học Kỳ II", st, subjectsList, rowDtbs, overall, xl.label) : "";
 return (
 <tr key={st.ma_hs} className="hover:bg-slate-50">
 <td className="p-1.5 text-center text-slate-500 border border-slate-200">{idx + 1}</td>
@@ -4901,13 +4909,8 @@ className="w-14 px-1 py-1 text-center font-semibold rounded border border-slate-
 <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold whitespace-nowrap ${xl.cls}`}>{xl.badge}</span>
 </td>
 {allowSendMsg && (
-<td className="p-1 text-center whitespace-nowrap space-x-1 border border-slate-200 no-print">
-{st.sdt ? (
-<>
-<button onClick={() => openZaloWithMsg(st.sdt, msg8, notify)} className="px-2 py-1 rounded bg-sky-600 text-white font-bold hover:bg-sky-700">💬</button>
-<button onClick={() => openSmsWithMsg(st.sdt, msg8, notify)} className="px-2 py-1 rounded bg-emerald-600 text-white font-bold hover:bg-emerald-700">✉️</button>
-</>
-) : <span className="text-[10px] text-slate-400">—</span>}
+<td className="p-1 text-center whitespace-nowrap border border-slate-200 no-print">
+<button onClick={() => copyScoreMsg(msg8, st.ho_ten, notify)} title="Sao chép bảng điểm 8 môn để dán vào Zalo/SMS" className="px-2 py-1 rounded bg-sky-600 text-white font-bold hover:bg-sky-700">📋</button>
 </td>
 )}
 </tr>
