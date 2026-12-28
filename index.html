@@ -34,6 +34,33 @@
   <script type="text/babel">
 const { useState, useEffect } = React;
 const ELECTIVE_SUBJECTS = ["Tiếng Anh", "GDCD", "KHTN", "Công nghệ", "Tin", "LS&ĐL"];
+const classifyTT22 = (scores, expectedCount = 8) => {
+const valid = (scores || [])
+.map((v) => (v === null || v === undefined || v === "" ? NaN : parseFloat(String(v).replace(",", "."))))
+.filter((n) => !isNaN(n));
+if (valid.length < expectedCount) {
+return { code: "CHUA_DU", label: "Chưa đủ 8 môn", badge: "Chưa đủ môn", cls: "bg-slate-100 text-slate-400 border border-slate-200" };
+}
+const minVal = Math.min(...valid);
+const cntGe9 = valid.filter((v) => v >= 9.0).length;
+const cntGe8 = valid.filter((v) => v >= 8.0).length;
+const cntGe65 = valid.filter((v) => v >= 6.5).length;
+const cntGe5 = valid.filter((v) => v >= 5.0).length;
+const cntLt5 = valid.filter((v) => v < 5.0).length;
+if (minVal >= 6.5 && cntGe8 >= 6 && cntGe9 >= 6) {
+return { code: "XUAT_SAC", label: "Xuất sắc", badge: "🏆 Xuất sắc", cls: "bg-amber-100 text-amber-950 border border-amber-300" };
+}
+if (minVal >= 6.5 && cntGe8 >= 6) {
+return { code: "TOT", label: "Tốt (Giỏi)", badge: "🌟 Tốt (Giỏi)", cls: "bg-emerald-100 text-emerald-900 border border-emerald-300" };
+}
+if (minVal >= 5.0 && cntGe65 >= 6) {
+return { code: "KHA", label: "Khá", badge: "📘 Khá", cls: "bg-sky-100 text-sky-900 border border-sky-300" };
+}
+if (minVal >= 3.5 && cntLt5 <= 1 && cntGe5 >= 6) {
+return { code: "DAT", label: "Đạt", badge: "✅ Đạt", cls: "bg-indigo-50 text-indigo-800 border border-indigo-200" };
+}
+return { code: "CHUA_DAT", label: "Chưa đạt", badge: "⚠️ Chưa đạt", cls: "bg-rose-100 text-rose-800 border border-rose-300" };
+};
 const slugifyName = (name) =>
 String(name || "")
 .trim()
@@ -414,7 +441,7 @@ className={`px-3 py-2.5 rounded-xl text-xs font-extrabold transition text-center
 onClick={() => setPortalView("tx")}
 className={`px-3 py-2.5 rounded-xl text-xs font-extrabold transition text-center ${portalView === "tx" ? "bg-indigo-700 text-white shadow-sm" : "bg-slate-50 text-slate-700 hover:bg-slate-100"}`}
 >
-📚 Điểm TX 8 Môn ({txOpenSems.map((s) => (s === "HK1" ? "HK I" : s === "HK2" ? "HK II" : "Cả Năm")).join(", ")})
+📚 Điểm Tổng Kết ({txOpenSems.map((s) => (s === "HK1" ? "HK I" : s === "HK2" ? "HK II" : "Cả Năm")).join(", ")})
 </button>
 </div>
 )}
@@ -445,7 +472,10 @@ className={`px-3 py-1.5 rounded-lg text-xs font-bold border ${txSem === hk ? "bg
 </button>
 </div>
 </div>
-<div className="grid grid-cols-2 gap-3">
+{(() => {
+const stXl = classifyTT22(txRowsForSem.map((r) => r.dtb), txRowsForSem.length || 8);
+return (
+<div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
 <div className="p-3.5 rounded-2xl bg-indigo-50 border border-indigo-100 text-center">
 <div className="text-2xl font-extrabold text-indigo-800">{txDtbs.length}/{txRowsForSem.length}</div>
 <div className="text-xs text-indigo-700 font-medium mt-0.5">Môn đã có ĐTB ({txSem === "HK1" ? "HK I" : txSem === "HK2" ? "HK II" : "Cả Năm"})</div>
@@ -454,7 +484,13 @@ className={`px-3 py-1.5 rounded-lg text-xs font-bold border ${txSem === hk ? "bg
 <div className="text-2xl font-extrabold text-emerald-800">{txOverallAvg}</div>
 <div className="text-xs text-emerald-700 font-medium mt-0.5">ĐTB chung các môn ({txSem === "HK1" ? "HK I" : txSem === "HK2" ? "HK II" : "Cả Năm"})</div>
 </div>
+<div className="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200 text-center flex flex-col items-center justify-center">
+<span className={`px-3 py-1 rounded-full text-sm font-extrabold ${stXl.cls}`}>{stXl.badge}</span>
+<div className="text-xs text-amber-800 font-medium mt-1">Xếp loại học tập (TT22)</div>
 </div>
+</div>
+);
+})()}
 <div className="overflow-x-auto touch-scroll">
 {txSem === "CN" ? (
 <table className="w-full text-xs sm:text-sm text-left border border-slate-200 rounded-xl overflow-hidden">
@@ -1501,7 +1537,7 @@ className={`px-3.5 py-2 rounded-xl text-xs font-bold transition ${gvTab === "ran
 onClick={() => setGvTab("tx")}
 className={`px-3.5 py-2 rounded-xl text-xs font-bold transition ${gvTab === "tx" ? "bg-indigo-700 text-white shadow-sm" : "bg-slate-50 text-slate-700 hover:bg-slate-100"}`}
 >
-📚 Điểm TX 8 Môn ({data.gvcn.lop})
+📚 Điểm Tổng Kết ({data.gvcn.lop})
 </button>
 </div>
 {gvTab === "exams" && activeExam && (
@@ -3913,7 +3949,7 @@ const classes = [...new Set(students.map((s) => s.lop).filter(Boolean))].sort((a
 const [hk, setHk] = useState("HK1");
 const [selectedClass, setSelectedClass] = useState(fixedClass || classes[0] || "");
 const [selectedSubject, setSelectedSubject] = useState(subjectsList[0] || "Toán");
-const [viewMode, setViewMode] = useState("single"); // "single" | "summary8"
+const [viewMode, setViewMode] = useState("summary8"); // "single" | "summary8" | "fullYear"
 const [editMode, setEditMode] = useState(true);
 const [txSearch, setTxSearch] = useState("");
 const [drafts, setDrafts] = useState({});
@@ -4079,22 +4115,43 @@ numOrBlank(gkEff), numOrBlank(ckEff), dtb !== null ? dtb : ""
 });
 return aoa;
 };
+const downloadSummary8Template = () => {
+if (!activeClass) return notify("Chưa có lớp học sinh nào!", "err");
+const wb = XLSX.utils.book_new();
+const aoa = [
+[`BẢNG TỔNG HỢP ĐTB 8 MÔN — LỚP ${activeClass} — ${hk === "HK1" ? "HỌC KỲ I" : "HỌC KỲ II"} (${schoolYear})`],
+["TT", "Mã HS", "Họ và tên", ...subjectsList]
+];
+classStudents.forEach((st, idx) => {
+const dtbs = subjectsList.map((m) => {
+const v = computeEffectiveDtb(st.ma_hs, m);
+return v !== null ? v : "";
+});
+aoa.push([idx + 1, st.sbd || st.ma_hs, st.ho_ten, ...dtbs]);
+});
+const ws = XLSX.utils.aoa_to_sheet(aoa);
+ws["!cols"] = [{ wch: 6 }, { wch: 13 }, { wch: 24 }, ...subjectsList.map(() => ({ wch: 11 }))];
+XLSX.utils.book_append_sheet(wb, ws, "TongHop_DTB_8Mon");
+XLSX.writeFile(wb, `Mau_TongHop_DTB_8Mon_${activeClass}_${hk}.xlsx`);
+notify(`📄 Đã tải file mẫu Bảng Tổng hợp ĐTB 8 môn lớp ${activeClass}! Điền điểm ĐTB 8 môn rồi bấm 'Up Excel'.`);
+};
 const download8SubjectsExcel = (isTemplate) => {
 if (!activeClass) return notify("Chưa có lớp học sinh nào!", "err");
 const wb = XLSX.utils.book_new();
 if (!isTemplate) {
 const sumAoa = [
-[`BẢNG TỔNG HỢP ĐTB 8 MÔN — LỚP ${activeClass} — ${hk === "HK1" ? "HỌC KỲ I" : "HỌC KỲ II"} (${schoolYear})`],
-["Số TT", "Mã học sinh", "Họ và tên học sinh", "Ngày sinh", ...subjectsList, "ĐTB chung"]
+[`BẢNG TỔNG HỢP ĐTB 8 MÔN & XẾP LOẠI TT22 — LỚP ${activeClass} — ${hk === "HK1" ? "HỌC KỲ I" : "HỌC KỲ II"} (${schoolYear})`],
+["Số TT", "Mã học sinh", "Họ và tên học sinh", "Ngày sinh", ...subjectsList, "ĐTB chung", "Xếp loại học tập (TT22)"]
 ];
 classStudents.forEach((st, idx) => {
 const dtbs = subjectsList.map((m) => computeEffectiveDtb(st.ma_hs, m));
 const valid = dtbs.filter((v) => v !== null);
 const avg = valid.length ? Math.round((valid.reduce((a, b) => a + b, 0) / valid.length) * 100) / 100 : "";
-sumAoa.push([idx + 1, st.sbd || st.ma_hs, st.ho_ten, st.ngay_sinh || "", ...dtbs.map((v) => (v !== null ? v : "")), avg]);
+const xl = classifyTT22(dtbs, subjectsList.length);
+sumAoa.push([idx + 1, st.sbd || st.ma_hs, st.ho_ten, st.ngay_sinh || "", ...dtbs.map((v) => (v !== null ? v : "")), avg, xl.label]);
 });
 const wsSum = XLSX.utils.aoa_to_sheet(sumAoa);
-wsSum["!cols"] = [{ wch: 7 }, { wch: 13 }, { wch: 24 }, { wch: 12 }, ...subjectsList.map(() => ({ wch: 11 })), { wch: 11 }];
+wsSum["!cols"] = [{ wch: 7 }, { wch: 13 }, { wch: 24 }, { wch: 12 }, ...subjectsList.map(() => ({ wch: 11 })), { wch: 11 }, { wch: 18 }];
 XLSX.utils.book_append_sheet(wb, wsSum, "TongHop_8Mon");
 }
 subjectsList.forEach((mon) => {
@@ -4256,18 +4313,19 @@ const downloadFullYearExcel = () => {
 if (!activeClass) return notify("Chưa có lớp học sinh nào!", "err");
 const wb = XLSX.utils.book_new();
 const aoa = [
-[`BẢNG TỔNG KẾT ĐTB CẢ NĂM (8 MÔN) — LỚP ${activeClass} — NĂM HỌC ${schoolYear}`],
+[`BẢNG TỔNG KẾT ĐTB CẢ NĂM (8 MÔN) & XẾP LOẠI TT22 — LỚP ${activeClass} — NĂM HỌC ${schoolYear}`],
 ["Công thức TT22: ĐTB Cả Năm = (ĐTB HK1 + 2 × ĐTB HK2) / 3"],
-["Số TT", "Mã học sinh", "Họ và tên học sinh", "Ngày sinh", ...subjectsList, "ĐTB Cả năm"]
+["Số TT", "Mã học sinh", "Họ và tên học sinh", "Ngày sinh", ...subjectsList, "ĐTB Cả năm", "Xếp loại học tập (TT22)"]
 ];
 classStudents.forEach((st, idx) => {
 const cns = subjectsList.map((m) => computeFullYearDtb(st.ma_hs, m).cn);
 const valid = cns.filter((v) => v !== null);
 const avg = valid.length ? Math.round((valid.reduce((a, b) => a + b, 0) / valid.length) * 100) / 100 : "";
-aoa.push([idx + 1, st.sbd || st.ma_hs, st.ho_ten, st.ngay_sinh || "", ...cns.map((v) => (v !== null ? v : "")), avg]);
+const xl = classifyTT22(cns, subjectsList.length);
+aoa.push([idx + 1, st.sbd || st.ma_hs, st.ho_ten, st.ngay_sinh || "", ...cns.map((v) => (v !== null ? v : "")), avg, xl.label]);
 });
 const ws = XLSX.utils.aoa_to_sheet(aoa);
-ws["!cols"] = [{ wch: 7 }, { wch: 13 }, { wch: 24 }, { wch: 12 }, ...subjectsList.map(() => ({ wch: 11 })), { wch: 12 }];
+ws["!cols"] = [{ wch: 7 }, { wch: 13 }, { wch: 24 }, { wch: 12 }, ...subjectsList.map(() => ({ wch: 11 })), { wch: 12 }, { wch: 18 }];
 XLSX.utils.book_append_sheet(wb, ws, "TongKet_CaNam");
 XLSX.writeFile(wb, `TongKet_CaNam_8Mon_${activeClass}.xlsx`);
 notify(`📊 Đã xuất Excel Tổng kết Cả Năm lớp ${activeClass}!`);
@@ -4372,9 +4430,15 @@ className={`px-3 py-1.5 text-xs font-extrabold rounded-xl shadow-sm transition w
 {saving ? "Đang lưu..." : (dirty ? "💾 Lưu *" : "💾 Lưu")}
 </button>
 )}
-<button onClick={() => download8SubjectsExcel(true)} title="Tải file mẫu Excel 8 môn" className="px-2.5 py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-800 border border-slate-200 hover:bg-slate-200 whitespace-nowrap">
-⬇️ Mẫu 8 môn
+{viewMode === "summary8" ? (
+<button onClick={downloadSummary8Template} title="Tải file mẫu 1 sheet giống hệt bảng Tổng hợp ĐTB 8 môn" className="px-2.5 py-1.5 text-xs font-bold rounded-xl bg-indigo-50 text-indigo-900 border border-indigo-200 hover:bg-indigo-100 whitespace-nowrap">
+⬇️ Mẫu ĐTB 8 môn
 </button>
+) : (
+<button onClick={() => download8SubjectsExcel(true)} title="Tải file mẫu Excel 8 sheet chi tiết TX1-TX4" className="px-2.5 py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-800 border border-slate-200 hover:bg-slate-200 whitespace-nowrap">
+⬇️ Mẫu TX 8 sheet
+</button>
+)}
 <label title="Up file Excel (1 môn hoặc 8 môn)" className="cursor-pointer px-3 py-1.5 text-xs font-bold rounded-xl bg-sky-700 text-white hover:bg-sky-800 whitespace-nowrap">
 ⬆️ Up Excel
 <input type="file" accept=".xlsx,.xls" className="hidden" onChange={(e) => { handleImportTxExcel(e.target.files[0]); e.target.value = ""; }} />
@@ -4402,12 +4466,31 @@ className={`px-3 py-1.5 text-xs font-extrabold rounded-xl shadow-sm transition w
 </span>
 <span className="font-semibold text-sky-700">ĐTB mhk tự tính TT22 hoặc sửa trực tiếp</span>
 </div>
-{viewMode === "fullYear" ? (
-<div className="print-card space-y-2">
+{viewMode === "fullYear" ? (() => {
+const fyList = classStudents.filter((st) => !txSearch.trim() || (st.sbd + " " + st.ma_hs + " " + st.ho_ten).toLowerCase().includes(txSearch.trim().toLowerCase()));
+const fyCounts = { XUAT_SAC: 0, TOT: 0, KHA: 0, DAT: 0, CHUA_DAT: 0 };
+const fyRows = fyList.map((st) => {
+const resList = subjectsList.map((m) => computeFullYearDtb(st.ma_hs, m));
+const cns = resList.map((r) => r.cn);
+const valid = cns.filter((v) => v !== null);
+const overall = valid.length ? (valid.reduce((a, b) => a + b, 0) / valid.length).toFixed(2) : "—";
+const xl = classifyTT22(cns, subjectsList.length);
+if (fyCounts[xl.code] !== undefined) fyCounts[xl.code]++;
+return { st, resList, overall, xl };
+});
+return (
+<div className="print-card space-y-2.5">
 <div className="flex flex-wrap items-center justify-between border-b border-slate-200 pb-2 text-sm font-extrabold text-slate-900">
 <span>LỚP: {activeClass || "—"}</span>
-<span>BẢNG TỔNG KẾT ĐTB CẢ NĂM (8 MÔN)</span>
+<span>BẢNG TỔNG KẾT ĐTB CẢ NĂM (8 MÔN) &amp; XẾP LOẠI TT22</span>
 <span>NĂM HỌC {schoolYear}</span>
+</div>
+<div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+<span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-950 border border-amber-300">🏆 Xuất sắc: {fyCounts.XUAT_SAC}</span>
+<span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300">🌟 Tốt (Giỏi): {fyCounts.TOT}</span>
+<span className="px-2.5 py-1 rounded-full bg-sky-100 text-sky-900 border border-sky-300">📘 Khá: {fyCounts.KHA}</span>
+<span className="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200">✅ Đạt: {fyCounts.DAT}</span>
+<span className="px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 border border-rose-300">⚠️ Chưa đạt: {fyCounts.CHUA_DAT}</span>
 </div>
 <div className="overflow-x-auto touch-scroll">
 <table className="w-full text-xs text-left border border-slate-300">
@@ -4420,14 +4503,12 @@ className={`px-3 py-1.5 text-xs font-extrabold rounded-xl shadow-sm transition w
 <th key={m} className="p-2 text-center border border-slate-700">{m}</th>
 ))}
 <th className="p-2 text-center border border-slate-700 bg-emerald-900 w-20">ĐTB Cả năm</th>
+<th className="p-2 text-center border border-slate-700 bg-amber-900 whitespace-nowrap">Xếp loại (TT22)</th>
 {allowSendMsg && <th className="p-2 text-center border border-slate-700 bg-sky-800 no-print">Gửi tin</th>}
 </tr>
 </thead>
 <tbody className="divide-y divide-slate-200">
-{classStudents.filter((st) => !txSearch.trim() || (st.sbd + " " + st.ma_hs + " " + st.ho_ten).toLowerCase().includes(txSearch.trim().toLowerCase())).map((st, idx) => {
-const resList = subjectsList.map((m) => computeFullYearDtb(st.ma_hs, m));
-const valid = resList.map((r) => r.cn).filter((v) => v !== null);
-const overall = valid.length ? (valid.reduce((a, b) => a + b, 0) / valid.length).toFixed(2) : "—";
+{fyRows.map(({ st, resList, overall, xl }, idx) => {
 const msgCn = allowSendMsg ? buildTx8Message(schoolName, schoolYear, "Cả Năm", st, subjectsList, resList.map((r) => r.cn), overall) : "";
 return (
 <tr key={st.ma_hs} className="hover:bg-slate-50">
@@ -4447,6 +4528,9 @@ className="p-1.5 text-center border border-slate-200"
 </td>
 ))}
 <td className="p-1.5 text-center font-extrabold text-emerald-800 bg-emerald-50/60 border border-slate-200">{overall}</td>
+<td className="p-1.5 text-center border border-slate-200 whitespace-nowrap">
+<span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold whitespace-nowrap ${xl.cls}`}>{xl.badge}</span>
+</td>
 {allowSendMsg && (
 <td className="p-1 text-center whitespace-nowrap space-x-1 border border-slate-200 no-print">
 {st.sdt ? (
@@ -4461,18 +4545,46 @@ className="p-1.5 text-center border border-slate-200"
 );
 })}
 {!classStudents.length && (
-<tr><td colSpan={4 + subjectsList.length} className="p-8 text-center text-slate-400">Chưa có học sinh nào trong lớp này.</td></tr>
+<tr><td colSpan={5 + subjectsList.length} className="p-8 text-center text-slate-400">Chưa có học sinh nào trong lớp này.</td></tr>
 )}
 </tbody>
 </table>
 </div>
+<p className="text-[11px] text-slate-500">
+* Xếp loại theo Thông tư 22/2021/TT-BGDĐT (trên 8 môn đánh giá bằng điểm số, giả định các môn nhận xét Đạt): <b>Xuất sắc</b> (Tốt + ≥6 môn ≥9.0), <b>Tốt/Giỏi</b> (tất cả ≥6.5, ≥6 môn ≥8.0), <b>Khá</b> (tất cả ≥5.0, ≥6 môn ≥6.5), <b>Đạt</b> (≤1 môn &lt;5.0, ≥6 môn ≥5.0, không môn &lt;3.5), <b>Chưa đạt</b> (còn lại).
+</p>
 </div>
-) : viewMode === "summary8" ? (
-<div className="print-card space-y-2">
+);
+})() : viewMode === "summary8" ? (() => {
+const sList = classStudents.filter((st) => !txSearch.trim() || (st.sbd + " " + st.ma_hs + " " + st.ho_ten).toLowerCase().includes(txSearch.trim().toLowerCase()));
+const sCounts = { XUAT_SAC: 0, TOT: 0, KHA: 0, DAT: 0, CHUA_DAT: 0 };
+const sRows = sList.map((st) => {
+const rowDtbs = subjectsList.map((m) => {
+const manual = summaryDrafts[`${st.ma_hs}|${m}`];
+if (manual !== undefined && String(manual).trim() !== "" && !isNaN(parseFloat(String(manual).replace(",", ".")))) {
+return Math.round(parseFloat(String(manual).replace(",", ".")) * 10) / 10;
+}
+return computeEffectiveDtb(st.ma_hs, m);
+});
+const valid = rowDtbs.filter((v) => v !== null);
+const overall = valid.length ? (valid.reduce((a, b) => a + b, 0) / valid.length).toFixed(2) : "—";
+const xl = classifyTT22(rowDtbs, subjectsList.length);
+if (sCounts[xl.code] !== undefined) sCounts[xl.code]++;
+return { st, rowDtbs, overall, xl };
+});
+return (
+<div className="print-card space-y-2.5">
 <div className="flex flex-wrap items-center justify-between border-b border-slate-200 pb-2 text-sm font-extrabold text-slate-900">
 <span>LỚP: {activeClass || "—"}</span>
-<span>BẢNG TỔNG HỢP ĐTB 8 MÔN</span>
+<span>BẢNG TỔNG HỢP ĐTB 8 MÔN &amp; XẾP LOẠI TT22</span>
 <span>{hk === "HK1" ? "HỌC KỲ I" : "HỌC KỲ II"} ({schoolYear})</span>
+</div>
+<div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+<span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-950 border border-amber-300">🏆 Xuất sắc: {sCounts.XUAT_SAC}</span>
+<span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300">🌟 Tốt (Giỏi): {sCounts.TOT}</span>
+<span className="px-2.5 py-1 rounded-full bg-sky-100 text-sky-900 border border-sky-300">📘 Khá: {sCounts.KHA}</span>
+<span className="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200">✅ Đạt: {sCounts.DAT}</span>
+<span className="px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 border border-rose-300">⚠️ Chưa đạt: {sCounts.CHUA_DAT}</span>
 </div>
 <div className="overflow-x-auto touch-scroll">
 <table className="w-full text-xs text-left border border-slate-300">
@@ -4492,20 +4604,12 @@ className="p-2 text-center border border-slate-700 cursor-pointer hover:bg-sky-8
 </th>
 ))}
 <th className="p-2 text-center border border-slate-700 bg-emerald-900 w-20">ĐTB chung</th>
+<th className="p-2 text-center border border-slate-700 bg-amber-900 whitespace-nowrap">Xếp loại (TT22)</th>
 {allowSendMsg && <th className="p-2 text-center border border-slate-700 bg-sky-800 no-print">Gửi tin</th>}
 </tr>
 </thead>
 <tbody className="divide-y divide-slate-200">
-{classStudents.filter((st) => !txSearch.trim() || (st.sbd + " " + st.ma_hs + " " + st.ho_ten).toLowerCase().includes(txSearch.trim().toLowerCase())).map((st, idx) => {
-const rowDtbs = subjectsList.map((m) => {
-const manual = summaryDrafts[`${st.ma_hs}|${m}`];
-if (manual !== undefined && String(manual).trim() !== "" && !isNaN(parseFloat(String(manual).replace(",", ".")))) {
-return Math.round(parseFloat(String(manual).replace(",", ".")) * 10) / 10;
-}
-return computeEffectiveDtb(st.ma_hs, m);
-});
-const valid = rowDtbs.filter((v) => v !== null);
-const overall = valid.length ? (valid.reduce((a, b) => a + b, 0) / valid.length).toFixed(2) : "—";
+{sRows.map(({ st, rowDtbs, overall, xl }, idx) => {
 const msg8 = allowSendMsg ? buildTx8Message(schoolName, schoolYear, hk === "HK1" ? "Học Kỳ I" : "Học Kỳ II", st, subjectsList, rowDtbs, overall) : "";
 return (
 <tr key={st.ma_hs} className="hover:bg-slate-50">
@@ -4532,6 +4636,9 @@ className="w-14 px-1 py-1 text-center font-semibold rounded border border-slate-
 );
 })}
 <td className="p-1.5 text-center font-extrabold text-emerald-800 bg-emerald-50/60 border border-slate-200">{overall}</td>
+<td className="p-1.5 text-center border border-slate-200 whitespace-nowrap">
+<span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold whitespace-nowrap ${xl.cls}`}>{xl.badge}</span>
+</td>
 {allowSendMsg && (
 <td className="p-1 text-center whitespace-nowrap space-x-1 border border-slate-200 no-print">
 {st.sdt ? (
@@ -4546,13 +4653,17 @@ className="w-14 px-1 py-1 text-center font-semibold rounded border border-slate-
 );
 })}
 {!classStudents.length && (
-<tr><td colSpan={4 + subjectsList.length} className="p-8 text-center text-slate-400">Chưa có học sinh nào trong lớp này.</td></tr>
+<tr><td colSpan={5 + subjectsList.length} className="p-8 text-center text-slate-400">Chưa có học sinh nào trong lớp này.</td></tr>
 )}
 </tbody>
 </table>
 </div>
+<p className="text-[11px] text-slate-500">
+* Xếp loại theo Thông tư 22/2021/TT-BGDĐT (trên 8 môn đánh giá bằng điểm số, giả định các môn nhận xét Đạt): <b>Xuất sắc</b> (Tốt + ≥6 môn ≥9.0), <b>Tốt/Giỏi</b> (tất cả ≥6.5, ≥6 môn ≥8.0), <b>Khá</b> (tất cả ≥5.0, ≥6 môn ≥6.5), <b>Đạt</b> (≤1 môn &lt;5.0, ≥6 môn ≥5.0, không môn &lt;3.5), <b>Chưa đạt</b> (còn lại).
+</p>
 </div>
-) : (
+);
+})() : (
 <div className="print-card space-y-2">
 <div className="flex flex-wrap items-center justify-between border-b border-slate-200 pb-2 text-sm font-extrabold text-slate-900">
 <span>LỚP: {activeClass || "—"}</span>
