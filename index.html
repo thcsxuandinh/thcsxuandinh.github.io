@@ -1485,16 +1485,18 @@ className={`px-2 sm:px-3 py-1.5 text-[11px] sm:text-xs rounded-lg inline-flex it
 <div className="flex flex-wrap items-center gap-1.5">
 <button
 onClick={() => setGvTab("exams")}
-className={`px-3.5 py-2 rounded-xl text-xs font-bold transition ${gvTab === "exams" ? "bg-purple-900 text-white shadow-sm" : "bg-slate-50 text-slate-700 hover:bg-slate-100"}`}
+className={`px-3.5 py-2 rounded-xl text-xs font-bold transition ${(gvTab === "exams" || (gvTab === "ranking" && data.display_settings?.allow_gvcn_class_ranking === false)) ? "bg-purple-900 text-white shadow-sm" : "bg-slate-50 text-slate-700 hover:bg-slate-100"}`}
 >
 📊 Điểm Thi Lớp {data.gvcn.lop}
 </button>
+{data.display_settings?.allow_gvcn_class_ranking !== false && (
 <button
 onClick={() => setGvTab("ranking")}
 className={`px-3.5 py-2 rounded-xl text-xs font-bold transition ${gvTab === "ranking" ? "bg-amber-600 text-white shadow-sm" : "bg-slate-50 text-slate-700 hover:bg-slate-100"}`}
 >
 🏆 Xếp Hạng Qua Các Kỳ
 </button>
+)}
 <button
 onClick={() => setGvTab("tx")}
 className={`px-3.5 py-2 rounded-xl text-xs font-bold transition ${gvTab === "tx" ? "bg-indigo-700 text-white shadow-sm" : "bg-slate-50 text-slate-700 hover:bg-slate-100"}`}
@@ -1509,7 +1511,7 @@ className={`px-3.5 py-2 rounded-xl text-xs font-bold transition ${gvTab === "tx"
 </div>
 )}
 </div>
-{gvTab === "ranking" ? (
+{gvTab === "ranking" && data.display_settings?.allow_gvcn_class_ranking !== false ? (
 <GvcnClassRankingView
 data={data}
 openExams={openExams}
@@ -2402,6 +2404,7 @@ className="px-2 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 bor
 {[
 { key: "show_exam_avg", label: "Hiển thị Điểm Trung Bình (ĐTB)", desc: "Hiện ô Điểm TB trên phiếu báo điểm của Học sinh", def: true },
 { key: "show_exam_rank_grade", label: "Hiển thị Xếp hạng Khối", desc: "Hiện ô Xếp hạng Khối trên phiếu Học sinh và cột Hạng Khối của GVCN", def: true },
+{ key: "allow_gvcn_class_ranking", label: "Cho phép GVCN xem Xếp hạng lớp", desc: "Bật/tắt tab '🏆 Xếp Hạng Qua Các Kỳ' (Xếp hạng lớp theo Khối & Tiến bộ HS) trên màn hình GVCN", def: true },
 { key: "allow_gvcn_send_msg", label: "Cho phép GVCN gửi Zalo / SMS", desc: "Hiện nút gửi điểm qua Zalo/SMS trên màn hình của GVCN", def: false },
 { key: "allow_feedback", label: "Báo sai sót — Mở cho Học sinh gửi", desc: "Bật/tắt nút 'Báo sai sót điểm' (Nhập sai / Phúc khảo) trên màn hình Học sinh", def: false },
 { key: "allow_gvcn_fix_feedback", label: "Báo sai sót — Khóa/Mở quyền GVCN sửa 'Nhập sai'", desc: "Bật để GVCN sửa trực tiếp điểm lỗi Nhập sai của lớp mình (Phúc khảo vẫn chỉ Admin sửa)", def: true },
