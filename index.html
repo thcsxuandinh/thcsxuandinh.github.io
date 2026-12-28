@@ -1567,6 +1567,7 @@ txSettings={data.tx_settings || { HK1: "DONG", HK2: "DONG" }}
 txScores={data.tx_scores || []}
 examScores={data.gkck_scores || []}
 allowSendMsg={!!data.display_settings?.allow_gvcn_send_msg}
+allowEdit={data.display_settings?.allow_gvcn_edit_tx !== false}
 onReload={load}
 notify={notify}
 />
@@ -2174,7 +2175,7 @@ className="px-2 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold rounded-lg b
 {(() => {
 const menuItems = [
 ["exams", `🔐 Đóng/Mở Kỳ Thi (${data.exams.length})`],
-["settings", `🎛️ Điểm TX & Hiển Thị`],
+["settings", `🎛️ Tổng Kết & Hiển Thị`],
 ["scores", `📊 Nhập Điểm`],
 ["stats", `📈 Thống Kê Khối`],
 ["accounts", `👥 Tài Khoản (${data.students.length} HS • ${(data.gvcns || []).length} GV)`],
@@ -2376,11 +2377,11 @@ Không có kỳ thi nào trong nhóm này.
 <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
 <div>
-<h2 className="font-bold text-slate-900 text-sm">📚 Đóng / Mở xem Điểm Thường Xuyên (8 Môn)</h2>
-<p className="text-[11px] text-slate-500 mt-0.5">Bật Mở để Phụ huynh &amp; Học sinh xem; GVCN và Admin luôn nhập/sửa được.</p>
+<h2 className="font-bold text-slate-900 text-sm">📚 Đóng / Mở xem Điểm Tổng Kết (8 Môn)</h2>
+<p className="text-[11px] text-slate-500 mt-0.5">Bật Mở để Phụ huynh &amp; Học sinh xem bảng Điểm Tổng Kết (8 môn) &amp; Xếp loại TT22.</p>
 </div>
 <button onClick={() => { setScoreSubTab("tx"); setTab("scores"); }} className="px-3 py-1.5 text-xs font-bold rounded-xl bg-indigo-700 text-white hover:bg-indigo-800">
-✏️ Nhập điểm TX
+✏️ Nhập ĐTB 8 môn
 </button>
 </div>
 <div className="space-y-2.5">
@@ -2441,6 +2442,7 @@ className="px-2 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 bor
 { key: "show_exam_avg", label: "Hiển thị Điểm Trung Bình (ĐTB)", desc: "Hiện ô Điểm TB trên phiếu báo điểm của Học sinh", def: true },
 { key: "show_exam_rank_grade", label: "Hiển thị Xếp hạng Khối", desc: "Hiện ô Xếp hạng Khối trên phiếu Học sinh và cột Hạng Khối của GVCN", def: true },
 { key: "allow_gvcn_class_ranking", label: "Cho phép GVCN xem Xếp hạng lớp", desc: "Bật/tắt tab '🏆 Xếp Hạng Qua Các Kỳ' (Xếp hạng lớp theo Khối & Tiến bộ HS) trên màn hình GVCN", def: true },
+{ key: "allow_gvcn_edit_tx", label: "Cho phép GVCN nhập/sửa Điểm Tổng Kết (8 môn)", desc: "Bật để GVCN nhập tay & Up Excel ĐTB 8 môn lớp mình; tắt khi đã chốt sổ (GVCN chỉ xem)", def: true },
 { key: "allow_gvcn_send_msg", label: "Cho phép GVCN gửi Zalo / SMS", desc: "Hiện nút gửi điểm qua Zalo/SMS trên màn hình của GVCN", def: false },
 { key: "allow_feedback", label: "Báo sai sót — Mở cho Học sinh gửi", desc: "Bật/tắt nút 'Báo sai sót điểm' (Nhập sai / Phúc khảo) trên màn hình Học sinh", def: false },
 { key: "allow_gvcn_fix_feedback", label: "Báo sai sót — Khóa/Mở quyền GVCN sửa 'Nhập sai'", desc: "Bật để GVCN sửa trực tiếp điểm lỗi Nhập sai của lớp mình (Phúc khảo vẫn chỉ Admin sửa)", def: true },
@@ -2489,7 +2491,7 @@ className={`px-4 py-2 rounded-xl text-xs font-bold border transition ${scoreSubT
 onClick={() => setScoreSubTab("tx")}
 className={`px-4 py-2 rounded-xl text-xs font-bold border transition ${scoreSubTab === "tx" ? "bg-indigo-700 text-white border-indigo-700 shadow-sm" : "bg-white text-slate-700 border-slate-200 hover:border-indigo-400"}`}
 >
-📚 Thường xuyên (8 Môn & Cả Năm)
+📚 Điểm Tổng Kết (8 Môn & Cả Năm)
 </button>
 </div>
 {scoreSubTab === "exam" && activeExamObj && (
@@ -3943,14 +3945,15 @@ if (s.includes("cong nghe") || s === "cn") return "Công nghệ";
 if (s === "tin" || s.includes("tin hoc")) return "Tin";
 return null;
 }
-function TxGradebookPanel({ token, role, schoolName, schoolYear, students, fixedClass, txSubjects, txSettings, txScores, examScores, allowSendMsg, onReload, notify }) {
+function TxGradebookPanel({ token, role, schoolName, schoolYear, students, fixedClass, txSubjects, txSettings, txScores, examScores, allowSendMsg, allowEdit = true, onReload, notify }) {
 const subjectsList = (txSubjects && txSubjects.length) ? txSubjects : DEFAULT_TX_SUBJECTS;
 const classes = [...new Set(students.map((s) => s.lop).filter(Boolean))].sort((a, b) => a.localeCompare(b, "vi", { numeric: true }));
 const [hk, setHk] = useState("HK1");
 const [selectedClass, setSelectedClass] = useState(fixedClass || classes[0] || "");
 const [selectedSubject, setSelectedSubject] = useState(subjectsList[0] || "Toán");
 const [viewMode, setViewMode] = useState("summary8"); // "single" | "summary8" | "fullYear"
-const [editMode, setEditMode] = useState(true);
+const [editMode, setEditMode] = useState(allowEdit);
+const canEdit = allowEdit && editMode;
 const [txSearch, setTxSearch] = useState("");
 const [drafts, setDrafts] = useState({});
 const [summaryDrafts, setSummaryDrafts] = useState({}); // key: `${ma_hs}|${mon}` -> dtb string
@@ -4376,12 +4379,18 @@ className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition ${viewMod
 </button>
 </div>
 {viewMode !== "fullYear" && (
+allowEdit ? (
 <button
 onClick={() => setEditMode(!editMode)}
 className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition ${editMode ? "bg-amber-100 text-amber-900 border-amber-300" : "bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200"}`}
 >
 {editMode ? "✏️ Đang bật Chế độ sửa" : "👁️ Chế độ chỉ xem (Bấm để sửa)"}
 </button>
+) : (
+<span className="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-50 text-rose-800 border border-rose-200">
+🔒 Nhà trường đã khóa nhập/sửa (chỉ xem)
+</span>
+)
 )}
 </div>
 <div className="flex flex-wrap lg:flex-nowrap items-center justify-between gap-1.5 no-print">
@@ -4421,7 +4430,7 @@ className="px-2.5 py-1.5 text-xs rounded-xl border border-slate-200 bg-slate-50 
 </>
 ) : (
 <>
-{editMode && (
+{canEdit && (
 <button
 onClick={() => saveAll()}
 disabled={saving}
@@ -4430,7 +4439,7 @@ className={`px-3 py-1.5 text-xs font-extrabold rounded-xl shadow-sm transition w
 {saving ? "Đang lưu..." : (dirty ? "💾 Lưu *" : "💾 Lưu")}
 </button>
 )}
-{viewMode === "summary8" ? (
+{allowEdit && (viewMode === "summary8" ? (
 <button onClick={downloadSummary8Template} title="Tải file mẫu 1 sheet giống hệt bảng Tổng hợp ĐTB 8 môn" className="px-2.5 py-1.5 text-xs font-bold rounded-xl bg-indigo-50 text-indigo-900 border border-indigo-200 hover:bg-indigo-100 whitespace-nowrap">
 ⬇️ Mẫu ĐTB 8 môn
 </button>
@@ -4438,11 +4447,13 @@ className={`px-3 py-1.5 text-xs font-extrabold rounded-xl shadow-sm transition w
 <button onClick={() => download8SubjectsExcel(true)} title="Tải file mẫu Excel 8 sheet chi tiết TX1-TX4" className="px-2.5 py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-800 border border-slate-200 hover:bg-slate-200 whitespace-nowrap">
 ⬇️ Mẫu TX 8 sheet
 </button>
-)}
+))}
+{allowEdit && (
 <label title="Up file Excel (1 môn hoặc 8 môn)" className="cursor-pointer px-3 py-1.5 text-xs font-bold rounded-xl bg-sky-700 text-white hover:bg-sky-800 whitespace-nowrap">
 ⬆️ Up Excel
 <input type="file" accept=".xlsx,.xls" className="hidden" onChange={(e) => { handleImportTxExcel(e.target.files[0]); e.target.value = ""; }} />
 </label>
+)}
 <button onClick={() => download8SubjectsExcel(false)} title="Xuất Excel tổng hợp 8 môn" className="px-2.5 py-1.5 text-xs font-bold rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 whitespace-nowrap">
 📊 Xuất Excel
 </button>
@@ -4622,7 +4633,7 @@ const manVal = summaryDrafts[`${st.ma_hs}|${m}`] ?? "";
 const displayVal = rowDtbs[mi] !== null ? rowDtbs[mi].toFixed(1) : "—";
 return (
 <td key={m} className="p-1 text-center border border-slate-200">
-{editMode ? (
+{canEdit ? (
 <input
 value={manVal}
 onChange={(e) => updateSummaryCell(st.ma_hs, m, e.target.value)}
@@ -4706,7 +4717,7 @@ return (
 <td className="p-1.5 text-center text-slate-600 border border-slate-200">{st.ngay_sinh || ""}</td>
 {["tx1", "tx2", "tx3", "tx4"].map((f) => (
 <td key={f} className="p-1 text-center border border-slate-200">
-{editMode ? (
+{canEdit ? (
 <input
 value={d[f]}
 onChange={(e) => updateCell(st.ma_hs, f, e.target.value)}
@@ -4724,7 +4735,7 @@ className="w-14 px-1 py-1 text-center font-semibold rounded border border-slate-
 <span className="font-extrabold text-sky-900">{gkAuto}</span>
 <span className="text-[9px] text-sky-600 font-semibold no-print">{gkExamId}</span>
 </div>
-) : editMode ? (
+) : canEdit ? (
 <input
 value={d.gk_manual}
 onChange={(e) => updateCell(st.ma_hs, "gk_manual", e.target.value)}
@@ -4741,7 +4752,7 @@ className="w-14 px-1 py-1 text-center font-semibold text-sky-900 rounded border 
 <span className="font-extrabold text-indigo-900">{ckAuto}</span>
 <span className="text-[9px] text-indigo-600 font-semibold no-print">{ckExamId}</span>
 </div>
-) : editMode ? (
+) : canEdit ? (
 <input
 value={d.ck_manual}
 onChange={(e) => updateCell(st.ma_hs, "ck_manual", e.target.value)}
@@ -4753,7 +4764,7 @@ className="w-14 px-1 py-1 text-center font-semibold text-indigo-900 rounded bord
 )}
 </td>
 <td className="p-1 text-center font-extrabold text-emerald-800 bg-emerald-50/60 border border-slate-200">
-{editMode ? (
+{canEdit ? (
 <input
 value={d.dtb_manual}
 onChange={(e) => updateCell(st.ma_hs, "dtb_manual", e.target.value)}
