@@ -184,13 +184,25 @@ const api = async (url, options = {}, token = "") => {
 const method = (options.method || "GET").toUpperCase();
 let body = {};
 try { body = options.body ? JSON.parse(options.body) : {}; } catch {}
+const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+const timer = ctrl ? setTimeout(() => ctrl.abort(), 25000) : null;
+try {
 const res = await fetch(GAS_API_URL, {
 method: "POST",
 headers: { "Content-Type": "text/plain;charset=utf-8" },
-body: JSON.stringify({ endpoint: url, method, body, token: token || "" })
+body: JSON.stringify({ endpoint: url, method, body, token: token || "" }),
+signal: ctrl ? ctrl.signal : undefined
 });
 const parsed = await res.json();
-return parsed && typeof parsed.ok === "boolean" ? parsed : { ok: false, status: 500, data: { error: "Lỗi kết nối máy chủ dữ liệu" } };
+return parsed && typeof parsed.ok === "boolean" ? parsed : { ok: false, status: 500, data: { error: "Lỗi phản hồi từ máy chủ dữ liệu. Vui lòng thử lại." } };
+} catch (err) {
+const msg = err && err.name === "AbortError"
+? "Kết nối máy chủ quá thời gian chờ (mạng chậm). Vui lòng bấm Thử lại."
+: "Không kết nối được máy chủ (mất mạng hoặc đường truyền chập chờn). Vui lòng kiểm tra mạng và thử lại.";
+return { ok: false, status: 0, data: { error: msg } };
+} finally {
+if (timer) clearTimeout(timer);
+}
 };
 const classifyAvg = (avg) => {
 if (avg === null || avg === undefined) return { label: "Chưa xếp loại", cls: "bg-slate-100 text-slate-600" };
@@ -417,7 +429,9 @@ const [txSem, setTxSem] = useState("HK1");
 const [showPwd, setShowPwd] = useState(false);
 const [showFeedback, setShowFeedback] = useState(false);
 const [showPrivacyPolicy, setShowPrivacyPolicy] = useState(false);
+const [loadErr, setLoadErr] = useState("");
 const load = async () => {
+setLoadErr("");
 const res = await api("/api/me/portal", {}, token);
 if (res.status === 401) return onLogout();
 if (res.ok) {
@@ -428,10 +442,29 @@ setExamId(res.data.exams[0].ma_ky_thi);
 const openSems = res.data.tx_open_sems || [];
 if (openSems.length && !openSems.includes(txSem)) setTxSem(openSems[0]);
 if (!res.data.exams.length && openSems.length) setPortalView("tx");
+} else {
+setLoadErr(res.data?.error || "Không tải được bảng điểm. Vui lòng thử lại.");
 }
 };
 useEffect(() => { load(); }, []);
-if (!data) return <div className="p-12 text-center text-slate-400">Đang tải bảng điểm cá nhân...</div>;
+if (!data) {
+if (loadErr) {
+return (
+<div className="min-h-screen flex items-center justify-center p-4">
+<div className="max-w-sm w-full bg-white rounded-2xl border border-rose-200 p-6 text-center space-y-3 shadow-sm">
+<div className="text-3xl">⚠️</div>
+<p className="text-sm font-bold text-slate-900">Không tải được bảng điểm</p>
+<p className="text-xs text-slate-600">{loadErr}</p>
+<div className="flex justify-center gap-2 pt-1">
+<button onClick={load} className="px-4 py-2 text-xs font-bold rounded-xl bg-sky-700 text-white hover:bg-sky-800">🔄 Thử lại</button>
+<button onClick={() => onLogout()} className="px-4 py-2 text-xs font-bold rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200">Đăng xuất</button>
+</div>
+</div>
+</div>
+);
+}
+return <div className="p-12 text-center text-slate-400">Đang tải bảng điểm cá nhân...</div>;
+}
 if (data.using_default_pwd && data.display_settings?.require_pwd_change !== false) {
 return (
 <ForcedPasswordChangeScreen
@@ -1489,7 +1522,9 @@ const [previewStudent, setPreviewStudent] = useState(null);
 const [showPwd, setShowPwd] = useState(false);
 const [showQr, setShowQr] = useState(false);
 const [showGvFeedback, setShowGvFeedback] = useState(false);
+const [loadErr, setLoadErr] = useState("");
 const load = async () => {
+setLoadErr("");
 const res = await api("/api/gvcn/portal", {}, token);
 if (res.status === 401 || res.status === 403) return onLogout();
 if (res.ok) {
@@ -1497,10 +1532,29 @@ setData(res.data);
 if (res.data.exams.length && !res.data.exams.some((e) => e.ma_ky_thi === examId)) {
 setExamId(res.data.exams[0].ma_ky_thi);
 }
+} else {
+setLoadErr(res.data?.error || "Không tải được dữ liệu lớp chủ nhiệm. Vui lòng thử lại.");
 }
 };
 useEffect(() => { load(); }, []);
-if (!data) return <div className="p-12 text-center text-slate-400">Đang tải bảng điểm lớp chủ nhiệm...</div>;
+if (!data) {
+if (loadErr) {
+return (
+<div className="min-h-screen flex items-center justify-center p-4">
+<div className="max-w-sm w-full bg-white rounded-2xl border border-rose-200 p-6 text-center space-y-3 shadow-sm">
+<div className="text-3xl">⚠️</div>
+<p className="text-sm font-bold text-slate-900">Không tải được bảng điểm lớp</p>
+<p className="text-xs text-slate-600">{loadErr}</p>
+<div className="flex justify-center gap-2 pt-1">
+<button onClick={load} className="px-4 py-2 text-xs font-bold rounded-xl bg-purple-700 text-white hover:bg-purple-800">🔄 Thử lại</button>
+<button onClick={() => onLogout()} className="px-4 py-2 text-xs font-bold rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200">Đăng xuất</button>
+</div>
+</div>
+</div>
+);
+}
+return <div className="p-12 text-center text-slate-400">Đang tải bảng điểm lớp chủ nhiệm...</div>;
+}
 if (data.using_default_pwd && data.display_settings?.require_pwd_change !== false) {
 return (
 <ForcedPasswordChangeScreen
@@ -1884,13 +1938,33 @@ const [examGroup, setExamGroup] = useState("HK1"); // "HK1" | "HK2" | "KS9" | "O
 const [gvcnSearch, setGvcnSearch] = useState("");
 const [studentClassFilter, setStudentClassFilter] = useState("ALL");
 const [studentSearch, setStudentSearch] = useState("");
+const [loadErr, setLoadErr] = useState("");
 const load = async () => {
+setLoadErr("");
 const res = await api("/api/admin/overview", {}, token);
 if (res.status === 401 || res.status === 403) return onLogout();
 if (res.ok) setData(res.data);
+else setLoadErr(res.data?.error || "Không tải được bảng điều khiển quản trị. Vui lòng thử lại.");
 };
 useEffect(() => { load(); }, []);
-if (!data) return <div className="p-12 text-center text-slate-400">Đang tải bảng điều khiển quản trị...</div>;
+if (!data) {
+if (loadErr) {
+return (
+<div className="min-h-screen flex items-center justify-center p-4">
+<div className="max-w-sm w-full bg-white rounded-2xl border border-rose-200 p-6 text-center space-y-3 shadow-sm">
+<div className="text-3xl">⚠️</div>
+<p className="text-sm font-bold text-slate-900">Không tải được trang Quản trị</p>
+<p className="text-xs text-slate-600">{loadErr}</p>
+<div className="flex justify-center gap-2 pt-1">
+<button onClick={load} className="px-4 py-2 text-xs font-bold rounded-xl bg-slate-900 text-white hover:bg-slate-800">🔄 Thử lại</button>
+<button onClick={() => onLogout()} className="px-4 py-2 text-xs font-bold rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200">Đăng xuất</button>
+</div>
+</div>
+</div>
+);
+}
+return <div className="p-12 text-center text-slate-400">Đang tải bảng điều khiển quản trị...</div>;
+}
 const updateExam = async (ex, patch, msg) => {
 const res = await api(`/api/admin/exams/${ex.ma_ky_thi}/toggle`, {
 method: "POST",
@@ -5308,7 +5382,33 @@ return (
 </Modal>
 );
 }
-ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+class ErrorBoundary extends React.Component {
+constructor(props) {
+super(props);
+this.state = { hasError: false };
+}
+static getDerivedStateFromError() {
+return { hasError: true };
+}
+render() {
+if (this.state.hasError) {
+return (
+<div className="min-h-screen flex items-center justify-center p-4 bg-slate-50">
+<div className="max-w-sm w-full bg-white rounded-2xl border border-rose-200 p-6 text-center space-y-3 shadow-sm">
+<div className="text-3xl">⚠️</div>
+<h2 className="text-sm font-extrabold text-slate-900">Trang gặp sự cố hiển thị tạm thời</h2>
+<p className="text-xs text-slate-600">Vui lòng bấm tải lại trang để tiếp tục tra cứu bình thường.</p>
+<button onClick={() => window.location.reload()} className="px-4 py-2 text-xs font-bold rounded-xl bg-sky-700 text-white hover:bg-sky-800">
+🔄 Tải lại trang
+</button>
+</div>
+</div>
+);
+}
+return this.props.children;
+}
+}
+ReactDOM.createRoot(document.getElementById("root")).render(<ErrorBoundary><App /></ErrorBoundary>);
 </script>
   <script>
     if ("serviceWorker" in navigator && location.protocol === "https:" && !location.hostname.includes("googleusercontent.com")) {
