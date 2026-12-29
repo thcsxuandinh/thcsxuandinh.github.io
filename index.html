@@ -488,14 +488,6 @@ return (
 </button>
 <div className="flex flex-wrap items-center gap-2">
 <button
-type="button"
-onClick={() => setShowPrivacyPolicy(true)}
-title="Bấm xem Chính sách bảo vệ dữ liệu cá nhân (Luật 91/2025/QH15)"
-className="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-sky-50 text-sky-800 border border-sky-200 hover:bg-sky-100 transition"
->
-🔒 Chế độ riêng tư
-</button>
-<button
 onClick={() => setShowPwd(true)}
 title={data.using_default_pwd ? "Bạn đang dùng mật khẩu mặc định — nên đổi mật khẩu mới để bảo mật" : "Đổi mật khẩu cá nhân"}
 className={`px-3 py-1.5 text-xs rounded-lg inline-flex items-center gap-1.5 transition ${data.using_default_pwd ? "font-bold bg-amber-100 text-amber-950 border border-amber-300 hover:bg-amber-200" : "font-semibold bg-slate-100 hover:bg-slate-200"}`}
@@ -528,11 +520,11 @@ className={`px-3 py-2.5 rounded-xl text-xs font-extrabold transition text-center
 <div className="print-card bg-white rounded-2xl sm:rounded-3xl border border-slate-200 p-3.5 sm:p-8 shadow-sm space-y-5">
 <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
 <div>
-<p className="text-xs font-bold uppercase text-indigo-700">{data.config.school_name} • Năm học {data.config.school_year}</p>
-<h2 className="text-lg sm:text-xl font-extrabold text-slate-900 mt-1">
+<p className="hidden print:block text-xs font-bold uppercase text-indigo-700">{data.config.school_name} • Năm học {data.config.school_year}</p>
+<h2 className="text-lg sm:text-xl font-extrabold text-slate-900">
 {txSem === "CN" ? "TỔNG KẾT ĐTB CẢ NĂM" : `ĐIỂM TỔNG KẾT — ${txSem === "HK1" ? "HỌC KỲ I" : "HỌC KỲ II"}`}
 </h2>
-<p className="text-xs text-slate-500 mt-1">
+<p className="hidden print:block text-xs text-slate-500 mt-1">
 Học sinh: <b>{data.user.ho_ten}</b> • SBD: <b>{data.user.sbd || data.user.ma_hs}</b> • Lớp: <b>{data.user.lop}</b>
 </p>
 </div>
@@ -667,9 +659,9 @@ active ? "bg-slate-900 text-white border-slate-900 shadow" : "bg-white text-slat
 <div className="print-card bg-white rounded-2xl sm:rounded-3xl border border-slate-200 p-3.5 sm:p-8 shadow-sm space-y-5 sm:space-y-6">
 <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
 <div>
-<p className="text-xs font-bold uppercase text-sky-700">{data.config.school_name} • Năm học {activeExam.nam_hoc}</p>
-<h2 className="text-xl font-extrabold text-slate-900 mt-1">PHIẾU BÁO ĐIỂM — {activeExam.ten_ky_thi.toUpperCase()}</h2>
-<p className="text-xs text-slate-500 mt-1">
+<p className="hidden print:block text-xs font-bold uppercase text-sky-700">{data.config.school_name} • Năm học {activeExam.nam_hoc}</p>
+<h2 className="text-lg sm:text-xl font-extrabold text-slate-900">PHIẾU BÁO ĐIỂM — {activeExam.ten_ky_thi.toUpperCase()}</h2>
+<p className="hidden print:block text-xs text-slate-500 mt-1">
 Học sinh: <b>{data.user.ho_ten}</b> • SBD: <b>{data.user.sbd || data.user.ma_hs}</b> • Lớp: <b>{data.user.lop}</b>
 </p>
 </div>
@@ -768,10 +760,7 @@ const cls = isNaN(v) ? "text-slate-400" : v >= 8 ? "text-emerald-700 font-extrab
 return (
 <tr key={r.mon_hoc} className="hover:bg-slate-50">
 <td className="p-3.5 text-center text-slate-500 font-medium">{idx + 1}</td>
-<td className="p-3.5 font-semibold text-slate-900">
-{r.mon_hoc}
-{idx < 2 && <span className="ml-2 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">Môn bắt buộc</span>}
-</td>
+<td className="p-3.5 font-semibold text-slate-900">{r.mon_hoc}</td>
 <td className={`p-3.5 text-center text-lg ${cls}`}>
 {up === "V" ? (
 <span className="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-rose-100 text-rose-700 border border-rose-200">V (Vắng)</span>
@@ -790,6 +779,15 @@ return (
 )}
 </>
 )}
+<footer className="pt-2 text-center no-print">
+<button
+type="button"
+onClick={() => setShowPrivacyPolicy(true)}
+className="text-[11px] font-semibold text-slate-500 hover:text-sky-700 hover:underline inline-flex items-center gap-1"
+>
+🔒 Chính sách bảo vệ dữ liệu cá nhân (Luật 91/2025/QH15)
+</button>
+</footer>
 </main>
 {(showPwd || (data.using_default_pwd && data.display_settings?.require_pwd_change)) && (
 <ChangePasswordModal
@@ -4865,28 +4863,6 @@ notify(`📊 Đã xuất Excel Tổng kết Cả Năm lớp ${activeClass}!`);
 };
 return (
 <div className="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-5 space-y-4">
-{role === "ADMIN" && (
-<div className="p-3.5 rounded-2xl bg-indigo-50/70 border border-indigo-200 flex flex-wrap items-center justify-between gap-3 no-print">
-<div>
-<div className="text-xs font-extrabold text-indigo-950">🔐 Đóng / Mở xem Điểm Tổng Kết cho Học sinh &amp; Phụ huynh</div>
-<div className="text-[11px] text-indigo-700 mt-0.5">GVCN &amp; Admin luôn nhập/sửa được đầy đủ các môn; Học sinh chỉ thấy mục Điểm Tổng Kết khi Admin bật Mở.</div>
-</div>
-<div className="flex flex-wrap gap-2">
-{["HK1", "HK2", "CN"].map((k) => {
-const isOpen = txSettings?.[k] === "MO";
-return (
-<button
-key={k}
-onClick={() => toggleTxOpen(k)}
-className={`px-3.5 py-2 rounded-full text-xs font-extrabold transition shadow-sm ${isOpen ? "bg-emerald-600 hover:bg-emerald-700 text-white" : "bg-rose-600 hover:bg-rose-700 text-white"}`}
->
-{k === "HK1" ? "Học kỳ I" : k === "HK2" ? "Học kỳ II" : "Cả Năm"}: {isOpen ? "🔓 ĐANG MỞ" : "🔒 ĐANG ĐÓNG"}
-</button>
-);
-})}
-</div>
-</div>
-)}
 <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100 no-print">
 <div className="flex flex-wrap gap-1.5">
 <button
@@ -4974,8 +4950,8 @@ className={`px-3 py-1.5 text-xs font-extrabold rounded-xl shadow-sm transition w
 ⬇️ Mẫu ĐTB
 </button>
 ) : (
-<button onClick={() => download8SubjectsExcel(true)} title="Tải file mẫu Excel 8 sheet chi tiết TX1-TX4" className="px-2.5 py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-800 border border-slate-200 hover:bg-slate-200 whitespace-nowrap">
-⬇️ Mẫu TX 8 sheet
+<button onClick={() => download8SubjectsExcel(true)} title="Tải file mẫu Excel chi tiết từng môn" className="px-2.5 py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-800 border border-slate-200 hover:bg-slate-200 whitespace-nowrap">
+⬇️ Mẫu chi tiết
 </button>
 ))}
 {allowEdit && (
@@ -4992,7 +4968,7 @@ className={`px-3 py-1.5 text-xs font-extrabold rounded-xl shadow-sm transition w
 </button>
 {role === "ADMIN" && viewMode === "single" && (
 <button onClick={clearClassSubjectTx} title="Xóa điểm tổng kết môn này" className="px-2.5 py-1.5 text-xs font-bold rounded-xl bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 whitespace-nowrap">
-🗑️ Xóa TX
+🗑️ Xóa điểm môn
 </button>
 )}
 </>
