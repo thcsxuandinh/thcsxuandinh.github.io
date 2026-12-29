@@ -795,43 +795,6 @@ onClose={() => { setShowPwd(false); load(); }}
 notify={notify}
 />
 )}
-{previewStudent && activeExam && (() => {
-const stScores = (data.scores || []).filter((s) => s.ma_hs === previewStudent.ma_hs);
-const stRankings = {};
-openExams.forEach((ex) => { if (data.rankings?.[ex.ma_ky_thi]?.[previewStudent.ma_hs]) stRankings[ex.ma_ky_thi] = data.rankings[ex.ma_ky_thi][previewStudent.ma_hs]; });
-const curRk = stRankings[activeExam.ma_ky_thi];
-return (
-<Modal title={`👤 Hồ sơ điểm — ${previewStudent.ho_ten} (${previewStudent.sbd || previewStudent.ma_hs})`} onClose={() => setPreviewStudent(null)}>
-<div className="space-y-3 text-xs">
-<div className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
-<div>
-<div className="font-extrabold text-slate-900 text-sm">{previewStudent.ho_ten}</div>
-<div className="text-slate-500">Lớp {previewStudent.lop} • SBD: {previewStudent.sbd || previewStudent.ma_hs}</div>
-</div>
-{curRk && (
-<div className="text-right">
-<div className="font-extrabold text-sky-800 text-base">Tổng: {curRk.total} (TB: {curRk.avg})</div>
-<div className="text-[11px] text-amber-700 font-bold">🏆 Hạng lớp: #{curRk.rank_class}/{curRk.total_in_class} • Hạng khối: #{curRk.rank_grade}/{curRk.total_in_grade}</div>
-</div>
-)}
-</div>
-<div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-{subjects.map((m) => {
-const val = getScore(previewStudent.ma_hs, m);
-const n = parseFloat(String(val).replace(",", "."));
-return (
-<div key={m} className={`p-2.5 rounded-xl border text-center ${!isNaN(n) && n < 5 ? "bg-rose-50 border-rose-200" : "bg-white border-slate-200"}`}>
-<div className="text-[11px] text-slate-500 font-semibold">{m}</div>
-<div className={`text-lg font-extrabold mt-0.5 ${!isNaN(n) && n < 5 ? "text-rose-700" : "text-slate-900"}`}>{val || "—"}</div>
-</div>
-);
-})}
-</div>
-<StudentProgressChart exams={openExams} scores={stScores} rankings={stRankings} />
-</div>
-</Modal>
-);
-})()}
 {showPrivacyPolicy && (
 <PrivacyPolicyModal schoolName={data.config?.school_name || "TRƯỜNG THCS XUÂN ĐỈNH"} schoolYear={data.config?.school_year || ""} onClose={() => setShowPrivacyPolicy(false)} />
 )}
