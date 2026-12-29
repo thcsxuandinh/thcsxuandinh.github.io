@@ -337,11 +337,11 @@ return (
 )}
 {err && <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 font-medium">⚠️ {err}</div>}
 <div>
-<label className="block text-xs font-semibold text-slate-600 mb-1">Tên tài khoản (Họ tên viết liền không dấu)</label>
-<input name="login_account_field" autoComplete="off" value={taiKhoan} onChange={(e) => setTaiKhoan(e.target.value)} required placeholder="VD: donguyenlinhan, nguyenthihoa hoặc admin" className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500" />
+<label className="block text-xs font-semibold text-slate-600 mb-1">Số báo danh (SBD) hoặc Tên tài khoản</label>
+<input name="login_account_field" autoComplete="off" value={taiKhoan} onChange={(e) => setTaiKhoan(e.target.value)} required placeholder="VD: 008001, donguyenlinhan hoặc admin" className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500" />
 </div>
 <div>
-<label className="block text-xs font-semibold text-slate-600 mb-1">Mật khẩu</label>
+<label className="block text-xs font-semibold text-slate-600 mb-1">Mật khẩu (Lần đầu: 8 số ngày sinh DDMMYYYY)</label>
 <div className="relative">
 <input name="login_pass_field" autoComplete="new-password" type={showPass ? "text" : "password"} value={matKhau} onChange={(e) => setMatKhau(e.target.value)} required placeholder="Nhập mật khẩu..." className="w-full px-3.5 py-2.5 pr-11 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500" />
 <button
@@ -425,6 +425,21 @@ if (!res.data.exams.length && openSems.length) setPortalView("tx");
 };
 useEffect(() => { load(); }, []);
 if (!data) return <div className="p-12 text-center text-slate-400">Đang tải bảng điểm cá nhân...</div>;
+if (data.using_default_pwd && data.display_settings?.require_pwd_change !== false) {
+return (
+<ForcedPasswordChangeScreen
+token={token}
+schoolName={data.config?.school_name || "TRƯỜNG THCS XUÂN ĐỈNH"}
+schoolYear={data.config?.school_year || ""}
+logoUrl={data.config?.logo_url || ""}
+hoTen={data.user?.ho_ten || user?.ho_ten || ""}
+subtitle={`SBD: ${data.user?.sbd || data.user?.ma_hs || ""} • Lớp ${data.user?.lop || ""}`}
+onDone={load}
+onLogout={onLogout}
+notify={notify}
+/>
+);
+}
 const openExams = data.exams.filter((e) => e.trang_thai_mo === "MO");
 const txOpenSems = data.tx_open_sems || [];
 const activeExam = openExams.find((e) => e.ma_ky_thi === examId) || openExams[openExams.length - 1] || null;
@@ -1511,6 +1526,21 @@ setExamId(res.data.exams[0].ma_ky_thi);
 };
 useEffect(() => { load(); }, []);
 if (!data) return <div className="p-12 text-center text-slate-400">Đang tải bảng điểm lớp chủ nhiệm...</div>;
+if (data.using_default_pwd && data.display_settings?.require_pwd_change !== false) {
+return (
+<ForcedPasswordChangeScreen
+token={token}
+schoolName={data.config?.school_name || "TRƯỜNG THCS XUÂN ĐỈNH"}
+schoolYear={data.config?.school_year || ""}
+logoUrl={data.config?.logo_url || ""}
+hoTen={data.gvcn?.ho_ten || user?.ho_ten || ""}
+subtitle={`GVCN Lớp ${data.gvcn?.lop || ""}`}
+onDone={load}
+onLogout={onLogout}
+notify={notify}
+/>
+);
+}
 const openExams = data.exams.filter((e) => e.trang_thai_mo === "MO");
 const activeExam = openExams.find((e) => e.ma_ky_thi === examId) || openExams[openExams.length - 1] || null;
 const subjects = getExamSubjects(activeExam);
@@ -2564,7 +2594,7 @@ className="px-2 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 bor
 { key: "show_exam_avg", label: "Hiển thị Điểm Trung Bình (ĐTB)", desc: "Hiện ô Điểm TB trên phiếu báo điểm của Học sinh", def: true },
 { key: "show_exam_rank_class", label: "Hiển thị Xếp hạng Lớp (Học sinh)", desc: "Hiện ô Xếp hạng Lớp trên phiếu báo điểm của Học sinh (tắt nếu không muốn so sánh xếp hạng)", def: true },
 { key: "show_exam_rank_grade", label: "Hiển thị Xếp hạng Khối", desc: "Hiện ô Xếp hạng Khối trên phiếu Học sinh và cột Hạng Khối của GVCN", def: true },
-{ key: "require_pwd_change", label: "Bắt buộc đổi mật khẩu lần đầu (NĐ 13/2023)", desc: "Bật để yêu cầu HS & GVCN đang dùng mật khẩu ngày sinh phải đổi mật khẩu riêng (mã hóa SHA-256) trước khi xem điểm", def: false },
+{ key: "require_pwd_change", label: "Bắt buộc đổi mật khẩu lần đầu (NĐ 13/2023)", desc: "Bật để yêu cầu HS & GVCN đang dùng mật khẩu ngày sinh phải đổi mật khẩu riêng (≥6 ký tự, khác ngày sinh, mã hóa SHA-256) trước khi xem điểm", def: true },
 { key: "allow_gvcn_class_ranking", label: "Cho phép GVCN xem Xếp hạng lớp", desc: "Bật/tắt tab '🏆 Xếp Hạng Qua Các Kỳ' (Xếp hạng lớp theo Khối & Tiến bộ HS) trên màn hình GVCN", def: true },
 { key: "allow_gvcn_edit_tx", label: "Cho phép GVCN nhập/sửa Điểm Tổng Kết (8 môn)", desc: "Bật để GVCN nhập tay & Up Excel ĐTB 8 môn lớp mình; tắt khi đã chốt sổ (GVCN chỉ xem)", def: true },
 { key: "allow_gvcn_send_msg", label: "Cho phép GVCN sao chép tin nhắn điểm", desc: "Hiện nút 📋 Sao chép tin nhắn điểm (tự dán vào Zalo/SMS, không dùng SĐT phụ huynh) trên màn hình GVCN", def: false },
@@ -3893,6 +3923,85 @@ return (
 <button onClick={onClose} className="text-slate-400 hover:text-slate-700 font-bold">✕</button>
 </div>
 {children}
+</div>
+</div>
+);
+}
+function ForcedPasswordChangeScreen({ token, schoolName, schoolYear, logoUrl, hoTen, subtitle, onDone, onLogout, notify }) {
+const [oldP, setOldP] = useState("");
+const [newP, setNewP] = useState("");
+const [confirmP, setConfirmP] = useState("");
+const [showPass, setShowPass] = useState(false);
+const [err, setErr] = useState("");
+const [busy, setBusy] = useState(false);
+const submit = async (e) => {
+e.preventDefault();
+setErr("");
+if (newP.trim().length < 6) return setErr("Mật khẩu mới phải có tối thiểu 6 ký tự.");
+if (newP.trim() !== confirmP.trim()) return setErr("Mật khẩu nhập lại không khớp.");
+if (newP.trim() === oldP.trim()) return setErr("Mật khẩu mới không được trùng mật khẩu mặc định (ngày sinh).");
+setBusy(true);
+const res = await api("/api/auth/change-password", { method: "POST", body: JSON.stringify({ old_password: oldP.trim(), new_password: newP.trim() }) }, token);
+setBusy(false);
+if (res.ok) {
+notify("🔒 Đổi mật khẩu thành công! Đang mở trang xem điểm...");
+onDone();
+} else {
+setErr(res.data?.error || "Lỗi đổi mật khẩu");
+}
+};
+return (
+<div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-sky-900 via-blue-900 to-indigo-950">
+<div className="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden border border-white/20">
+<div className="bg-gradient-to-r from-amber-600 to-orange-600 text-white p-6 text-center">
+{logoUrl ? (
+<img src={logoUrl} alt="Logo" className="w-12 h-12 mx-auto rounded-xl object-contain bg-white p-1 mb-2 shadow" />
+) : (
+<div className="w-12 h-12 mx-auto rounded-2xl bg-white/15 flex items-center justify-center text-2xl mb-2">🔒</div>
+)}
+<h1 className="text-base font-extrabold uppercase tracking-wide">Bắt buộc đổi mật khẩu lần đầu</h1>
+<p className="text-xs text-amber-100 mt-0.5">{schoolName}{schoolYear ? ` • ${schoolYear}` : ""}</p>
+</div>
+<form onSubmit={submit} className="p-6 space-y-3.5 text-xs">
+<div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+<div className="font-extrabold text-slate-900 text-sm">{hoTen}</div>
+{subtitle && <div className="text-slate-500 mt-0.5">{subtitle}</div>}
+</div>
+<div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 leading-relaxed">
+<b>An toàn dữ liệu cá nhân (NĐ 13/2023):</b> Để bảo mật điểm số, vui lòng đổi mật khẩu mặc định (ngày sinh) sang mật khẩu riêng trước khi xem điểm:
+<ul className="list-disc pl-4 mt-1 space-y-0.5">
+<li>Độ dài <b>tối thiểu 6 ký tự</b></li>
+<li><b>Không được trùng với ngày sinh</b></li>
+</ul>
+</div>
+{err && <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-semibold">{err}</div>}
+<div>
+<label className="block font-bold text-slate-700 mb-1">Mật khẩu hiện tại (8 số ngày sinh DDMMYYYY)</label>
+<div className="relative">
+<input type={showPass ? "text" : "password"} value={oldP} onChange={(e) => setOldP(e.target.value)} placeholder="VD: 21062013" required className="w-full p-2.5 pr-10 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+<button type="button" onClick={() => setShowPass(!showPass)} className="absolute right-2.5 top-1/2 -translate-y-1/2 px-1 text-base text-slate-500">{showPass ? "🙈" : "👁️"}</button>
+</div>
+</div>
+<div>
+<label className="block font-bold text-slate-700 mb-1">Mật khẩu mới (tối thiểu 6 ký tự, khác ngày sinh)</label>
+<div className="relative">
+<input type={showPass ? "text" : "password"} value={newP} onChange={(e) => setNewP(e.target.value)} placeholder="Nhập mật khẩu mới..." required className="w-full p-2.5 pr-10 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+<button type="button" onClick={() => setShowPass(!showPass)} className="absolute right-2.5 top-1/2 -translate-y-1/2 px-1 text-base text-slate-500">{showPass ? "🙈" : "👁️"}</button>
+</div>
+</div>
+<div>
+<label className="block font-bold text-slate-700 mb-1">Nhập lại mật khẩu mới</label>
+<input type={showPass ? "text" : "password"} value={confirmP} onChange={(e) => setConfirmP(e.target.value)} placeholder="Xác nhận mật khẩu mới..." required className="w-full p-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+</div>
+<div className="flex items-center justify-between gap-2 pt-2">
+<button type="button" onClick={() => onLogout()} className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">
+Đăng xuất
+</button>
+<button disabled={busy} type="submit" className="flex-1 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white font-extrabold text-sm shadow disabled:opacity-60">
+{busy ? "Đang lưu..." : "🔒 Đổi mật khẩu & Vào xem điểm"}
+</button>
+</div>
+</form>
 </div>
 </div>
 );
