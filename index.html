@@ -155,7 +155,7 @@ notify("Không thể sao chép tự động trên trình duyệt này.", "err");
 };
 const buildTx8Message = (schoolName, schoolYear, label, student, subjects, dtbList, overallAvg, xlLabel) => {
 const lines = [
-`[${schoolName}] Bảng điểm 8 môn — ${label} (${schoolYear})`,
+`[${schoolName}] Bảng điểm tổng kết — ${label} (${schoolYear})`,
 `Học sinh: ${student.ho_ten} (Lớp ${student.lop} - SBD: ${student.sbd || student.ma_hs})`
 ];
 subjects.forEach((m, i) => {
@@ -530,7 +530,7 @@ className={`px-3 py-2.5 rounded-xl text-xs font-extrabold transition text-center
 <div>
 <p className="text-xs font-bold uppercase text-indigo-700">{data.config.school_name} • Năm học {data.config.school_year}</p>
 <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 mt-1">
-{txSem === "CN" ? "TỔNG KẾT ĐTB CẢ NĂM (8 MÔN)" : `ĐIỂM TỔNG KẾT 8 MÔN — ${txSem === "HK1" ? "HỌC KỲ I" : "HỌC KỲ II"}`}
+{txSem === "CN" ? "TỔNG KẾT ĐTB CẢ NĂM" : `ĐIỂM TỔNG KẾT — ${txSem === "HK1" ? "HỌC KỲ I" : "HỌC KỲ II"}`}
 </h2>
 <p className="text-xs text-slate-500 mt-1">
 Học sinh: <b>{data.user.ho_ten}</b> • SBD: <b>{data.user.sbd || data.user.ma_hs}</b> • Lớp: <b>{data.user.lop}</b>
@@ -2512,18 +2512,18 @@ Không có kỳ thi nào trong nhóm này.
 <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
 <div>
-<h2 className="font-bold text-slate-900 text-sm">📚 Đóng / Mở xem Điểm Tổng Kết (8 Môn)</h2>
-<p className="text-[11px] text-slate-500 mt-0.5">Bật Mở để Phụ huynh &amp; Học sinh xem bảng Điểm Tổng Kết (8 môn) &amp; Xếp loại TT22.</p>
+<h2 className="font-bold text-slate-900 text-sm">📚 Đóng / Mở xem Điểm Tổng Kết</h2>
+<p className="text-[11px] text-slate-500 mt-0.5">Bật Mở để Phụ huynh &amp; Học sinh xem bảng Điểm Tổng Kết &amp; Xếp loại TT22.</p>
 </div>
 <button onClick={() => { setScoreSubTab("tx"); setTab("scores"); }} className="px-3 py-1.5 text-xs font-bold rounded-xl bg-indigo-700 text-white hover:bg-indigo-800">
-✏️ Nhập ĐTB 8 môn
+✏️ Nhập ĐTB tổng kết
 </button>
 </div>
 <div className="space-y-2.5">
 {[
-{ hk: "HK1", title: "Điểm Tổng Kết (8 môn) — Học Kỳ I", desc: "Tự lấy ĐĐG gk (GK1) & ĐĐG ck (CK1)", canClear: true },
-{ hk: "HK2", title: "Điểm Tổng Kết (8 môn) — Học Kỳ II", desc: "Tự lấy ĐĐG gk (GK2) & ĐĐG ck (CK2)", canClear: true },
-{ hk: "CN", title: "Tổng kết ĐTB Cả Năm (8 Môn)", desc: "Tự tính TT22: (HK1 + 2×HK2) / 3", canClear: false }
+{ hk: "HK1", title: "Điểm Tổng Kết — Học Kỳ I", desc: "Tự lấy ĐĐG gk (GK1) & ĐĐG ck (CK1)", canClear: true },
+{ hk: "HK2", title: "Điểm Tổng Kết — Học Kỳ II", desc: "Tự lấy ĐĐG gk (GK2) & ĐĐG ck (CK2)", canClear: true },
+{ hk: "CN", title: "Tổng kết ĐTB Cả Năm", desc: "Tự tính TT22: (HK1 + 2×HK2) / 3", canClear: false }
 ].map((item) => {
 const isOpen = data.tx_settings?.[item.hk] === "MO";
 const txCnt = item.canClear ? (data.tx_scores || []).filter((t) => t.hoc_ky === item.hk).length : null;
@@ -2580,7 +2580,7 @@ className="px-2 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 bor
 { key: "show_student_dob_gender", label: "Hiển thị Ngày sinh & Giới tính (Học sinh)", desc: "Mặc định TẮT để bảo vệ dữ liệu cá nhân; bật nếu muốn hiện Ngày sinh & Giới tính trên trang Học sinh", def: false },
 { key: "require_pwd_change", label: "Bắt buộc đổi mật khẩu lần đầu (Luật 91/2025/QH15)", desc: "Bật để yêu cầu HS & GVCN đang dùng mật khẩu mặc định phải đổi mật khẩu riêng (≥6 ký tự, khác mật khẩu mặc định & ngày sinh, mã hóa SHA-256) trước khi xem điểm", def: true },
 { key: "allow_gvcn_class_ranking", label: "Cho phép GVCN xem Xếp hạng lớp", desc: "Bật/tắt tab '🏆 Xếp Hạng Qua Các Kỳ' (Xếp hạng lớp theo Khối & Tiến bộ HS) trên màn hình GVCN", def: true },
-{ key: "allow_gvcn_edit_tx", label: "Cho phép GVCN nhập/sửa Điểm Tổng Kết (8 môn)", desc: "Bật để GVCN nhập tay & Up Excel ĐTB 8 môn lớp mình; tắt khi đã chốt sổ (GVCN chỉ xem)", def: true },
+{ key: "allow_gvcn_edit_tx", label: "Cho phép GVCN nhập/sửa Điểm Tổng Kết", desc: "Bật để GVCN nhập tay & Up Excel ĐTB tổng kết lớp mình; tắt khi đã chốt sổ (GVCN chỉ xem)", def: true },
 { key: "allow_gvcn_send_msg", label: "Cho phép GVCN sao chép tin nhắn điểm", desc: "Hiện nút 📋 Sao chép tin nhắn điểm (tự dán vào Zalo/SMS, không dùng SĐT phụ huynh) trên màn hình GVCN", def: false },
 { key: "allow_feedback", label: "Báo sai sót — Mở cho Học sinh gửi", desc: "Bật/tắt nút 'Báo sai sót điểm' (Nhập sai / Phúc khảo) trên màn hình Học sinh", def: false },
 { key: "allow_gvcn_fix_feedback", label: "Báo sai sót — Khóa/Mở quyền GVCN sửa 'Nhập sai'", desc: "Bật để GVCN sửa trực tiếp điểm lỗi Nhập sai của lớp mình (Phúc khảo vẫn chỉ Admin sửa)", def: true },
@@ -2629,7 +2629,7 @@ className={`px-4 py-2 rounded-xl text-xs font-bold border transition ${scoreSubT
 onClick={() => setScoreSubTab("tx")}
 className={`px-4 py-2 rounded-xl text-xs font-bold border transition ${scoreSubTab === "tx" ? "bg-indigo-700 text-white border-indigo-700 shadow-sm" : "bg-white text-slate-700 border-slate-200 hover:border-indigo-400"}`}
 >
-📚 Điểm Tổng Kết (8 Môn & Cả Năm)
+📚 Điểm Tổng Kết &amp; Cả Năm
 </button>
 </div>
 {scoreSubTab === "exam" && activeExamObj && (
@@ -4567,10 +4567,10 @@ const res = await api("/api/tx/save-multi", { method: "POST", body: JSON.stringi
 setSaving(false);
 if (res.ok) {
 setDirty(false);
-notify(`✅ Đã lưu ĐTB 8 môn (${hk === "HK1" ? "Học kỳ I" : "Học kỳ II"}) cho lớp ${activeClass}!`);
+notify(`✅ Đã lưu ĐTB tổng kết (${hk === "HK1" ? "Học kỳ I" : "Học kỳ II"}) cho lớp ${activeClass}!`);
 onReload();
 } else {
-notify(res.data?.error || "Lỗi lưu ĐTB 8 môn", "err");
+notify(res.data?.error || "Lỗi lưu ĐTB tổng kết", "err");
 }
 return;
 }
@@ -4604,7 +4604,7 @@ method: "POST",
 body: JSON.stringify({ hoc_ky: targetHk, trang_thai_mo: nextState })
 }, token);
 if (res.ok) {
-notify(nextState === "MO" ? `🔓 Đã MỞ xem Điểm Tổng Kết (8 môn) ${targetHk === "HK1" ? "Học kỳ I" : "Học kỳ II"} cho Học sinh!` : `🔒 Đã ĐÓNG xem Điểm Tổng Kết (8 môn) ${targetHk === "HK1" ? "Học kỳ I" : "Học kỳ II"}!`);
+notify(nextState === "MO" ? `🔓 Đã MỞ xem Điểm Tổng Kết ${targetHk === "HK1" ? "Học kỳ I" : "Học kỳ II"} cho Học sinh!` : `🔒 Đã ĐÓNG xem Điểm Tổng Kết ${targetHk === "HK1" ? "Học kỳ I" : "Học kỳ II"}!`);
 onReload();
 }
 };
@@ -4652,7 +4652,7 @@ const downloadSummary8Template = () => {
 if (!activeClass) return notify("Chưa có lớp học sinh nào!", "err");
 const wb = XLSX.utils.book_new();
 const aoa = [
-[`BẢNG TỔNG HỢP ĐTB 8 MÔN — LỚP ${activeClass} — ${hk === "HK1" ? "HỌC KỲ I" : "HỌC KỲ II"} (${schoolYear})`],
+[`BẢNG TỔNG HỢP ĐTB CÁC MÔN — LỚP ${activeClass} — ${hk === "HK1" ? "HỌC KỲ I" : "HỌC KỲ II"} (${schoolYear})`],
 ["TT", "Mã HS", "Họ và tên", ...subjectsList]
 ];
 classStudents.forEach((st, idx) => {
@@ -4666,14 +4666,14 @@ const ws = XLSX.utils.aoa_to_sheet(aoa);
 ws["!cols"] = [{ wch: 6 }, { wch: 13 }, { wch: 24 }, ...subjectsList.map(() => ({ wch: 11 }))];
 XLSX.utils.book_append_sheet(wb, ws, "TongHop_DTB_8Mon");
 XLSX.writeFile(wb, `Mau_TongHop_DTB_8Mon_${activeClass}_${hk}.xlsx`);
-notify(`📄 Đã tải file mẫu Bảng Tổng hợp ĐTB 8 môn lớp ${activeClass}! Điền điểm ĐTB 8 môn rồi bấm 'Up Excel'.`);
+notify(`📄 Đã tải file mẫu Bảng Tổng hợp ĐTB lớp ${activeClass}! Điền điểm rồi bấm 'Up Excel'.`);
 };
 const download8SubjectsExcel = (isTemplate) => {
 if (!activeClass) return notify("Chưa có lớp học sinh nào!", "err");
 const wb = XLSX.utils.book_new();
 if (!isTemplate) {
 const sumAoa = [
-[`BẢNG TỔNG HỢP ĐTB 8 MÔN & XẾP LOẠI TT22 — LỚP ${activeClass} — ${hk === "HK1" ? "HỌC KỲ I" : "HỌC KỲ II"} (${schoolYear})`],
+[`BẢNG TỔNG HỢP ĐTB & XẾP LOẠI TT22 — LỚP ${activeClass} — ${hk === "HK1" ? "HỌC KỲ I" : "HỌC KỲ II"} (${schoolYear})`],
 ["Số TT", "Mã học sinh", "Họ và tên học sinh", "Ngày sinh", ...subjectsList, "ĐTB chung", "Xếp loại học tập (TT22)"]
 ];
 classStudents.forEach((st, idx) => {
@@ -4696,7 +4696,7 @@ const fname = isTemplate
 ? `Mau_NhapDiemTX_8Mon_${activeClass}_${hk}.xlsx`
 : `BangDiem_8Mon_${activeClass}_${hk}.xlsx`;
 XLSX.writeFile(wb, fname);
-notify(isTemplate ? `📄 Đã tải file mẫu 8 môn (8 sheet) cho lớp ${activeClass}!` : `📊 Đã xuất Excel tổng hợp 8 môn lớp ${activeClass}!`);
+notify(isTemplate ? `📄 Đã tải file mẫu Excel nhiều sheet cho lớp ${activeClass}!` : `📊 Đã xuất Excel tổng hợp lớp ${activeClass}!`);
 };
 const handleImportTxExcel = async (file) => {
 if (!file || !activeClass) return;
@@ -4846,7 +4846,7 @@ const downloadFullYearExcel = () => {
 if (!activeClass) return notify("Chưa có lớp học sinh nào!", "err");
 const wb = XLSX.utils.book_new();
 const aoa = [
-[`BẢNG TỔNG KẾT ĐTB CẢ NĂM (8 MÔN) & XẾP LOẠI TT22 — LỚP ${activeClass} — NĂM HỌC ${schoolYear}`],
+[`BẢNG TỔNG KẾT ĐTB CẢ NĂM & XẾP LOẠI TT22 — LỚP ${activeClass} — NĂM HỌC ${schoolYear}`],
 ["Công thức TT22: ĐTB Cả Năm = (ĐTB HK1 + 2 × ĐTB HK2) / 3"],
 ["Số TT", "Mã học sinh", "Họ và tên học sinh", "Ngày sinh", ...subjectsList, "ĐTB Cả năm", "Xếp loại học tập (TT22)"]
 ];
@@ -4868,8 +4868,8 @@ return (
 {role === "ADMIN" && (
 <div className="p-3.5 rounded-2xl bg-indigo-50/70 border border-indigo-200 flex flex-wrap items-center justify-between gap-3 no-print">
 <div>
-<div className="text-xs font-extrabold text-indigo-950">🔐 Đóng / Mở xem Điểm Tổng Kết (8 Môn) cho Học sinh & Phụ huynh</div>
-<div className="text-[11px] text-indigo-700 mt-0.5">GVCN & Admin luôn nhập/sửa được đủ 8 môn; Học sinh chỉ thấy mục Điểm Tổng Kết khi Admin bật Mở.</div>
+<div className="text-xs font-extrabold text-indigo-950">🔐 Đóng / Mở xem Điểm Tổng Kết cho Học sinh &amp; Phụ huynh</div>
+<div className="text-[11px] text-indigo-700 mt-0.5">GVCN &amp; Admin luôn nhập/sửa được đầy đủ các môn; Học sinh chỉ thấy mục Điểm Tổng Kết khi Admin bật Mở.</div>
 </div>
 <div className="flex flex-wrap gap-2">
 {["HK1", "HK2", "CN"].map((k) => {
@@ -4905,7 +4905,7 @@ className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition ${viewMod
 onClick={() => setViewMode("fullYear")}
 className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition ${viewMode === "fullYear" ? "bg-emerald-700 text-white border-emerald-700" : "bg-white text-slate-700 border-slate-200 hover:border-emerald-400"}`}
 >
-🏆 Tổng kết Cả Năm (8 Môn)
+🏆 Tổng kết Cả Năm
 </button>
 </div>
 {viewMode !== "fullYear" && (
@@ -4970,8 +4970,8 @@ className={`px-3 py-1.5 text-xs font-extrabold rounded-xl shadow-sm transition w
 </button>
 )}
 {allowEdit && (viewMode === "summary8" ? (
-<button onClick={downloadSummary8Template} title="Tải file mẫu 1 sheet giống hệt bảng Tổng hợp ĐTB 8 môn" className="px-2.5 py-1.5 text-xs font-bold rounded-xl bg-indigo-50 text-indigo-900 border border-indigo-200 hover:bg-indigo-100 whitespace-nowrap">
-⬇️ Mẫu ĐTB 8 môn
+<button onClick={downloadSummary8Template} title="Tải file mẫu 1 sheet giống hệt bảng Xếp loại Học kỳ" className="px-2.5 py-1.5 text-xs font-bold rounded-xl bg-indigo-50 text-indigo-900 border border-indigo-200 hover:bg-indigo-100 whitespace-nowrap">
+⬇️ Mẫu ĐTB
 </button>
 ) : (
 <button onClick={() => download8SubjectsExcel(true)} title="Tải file mẫu Excel 8 sheet chi tiết TX1-TX4" className="px-2.5 py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-800 border border-slate-200 hover:bg-slate-200 whitespace-nowrap">
@@ -4979,12 +4979,12 @@ className={`px-3 py-1.5 text-xs font-extrabold rounded-xl shadow-sm transition w
 </button>
 ))}
 {allowEdit && (
-<label title="Up file Excel (1 môn hoặc 8 môn)" className="cursor-pointer px-3 py-1.5 text-xs font-bold rounded-xl bg-sky-700 text-white hover:bg-sky-800 whitespace-nowrap">
+<label title="Up file Excel (1 môn hoặc tổng hợp)" className="cursor-pointer px-3 py-1.5 text-xs font-bold rounded-xl bg-sky-700 text-white hover:bg-sky-800 whitespace-nowrap">
 ⬆️ Up Excel
 <input type="file" accept=".xlsx,.xls" className="hidden" onChange={(e) => { handleImportTxExcel(e.target.files[0]); e.target.value = ""; }} />
 </label>
 )}
-<button onClick={() => download8SubjectsExcel(false)} title="Xuất Excel tổng hợp 8 môn" className="px-2.5 py-1.5 text-xs font-bold rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 whitespace-nowrap">
+<button onClick={() => download8SubjectsExcel(false)} title="Xuất Excel tổng hợp" className="px-2.5 py-1.5 text-xs font-bold rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 whitespace-nowrap">
 📊 Xuất Excel
 </button>
 <button onClick={() => window.print()} className="px-2.5 py-1.5 text-xs font-bold rounded-xl bg-slate-800 text-white hover:bg-slate-700 whitespace-nowrap">
@@ -5003,7 +5003,7 @@ className={`px-3 py-1.5 text-xs font-extrabold rounded-xl shadow-sm transition w
 <span>
 {viewMode === "fullYear"
 ? "🏆 Tổng kết Cả Năm tự tính theo Thông tư 22: ĐTB Cả Năm = (ĐTB HK I + 2 × ĐTB HK II) / 3 (hiển thị khi đã có đủ ĐTB HK I và HK II)."
-: <>🔗 <b>Nhập nhanh 8 môn:</b> Tải <b>File mẫu Excel 8 môn</b> (gồm 8 sheet cho 8 môn) hoặc up file 1 môn / bảng tổng hợp 8 môn ĐTB đều được. Điểm <b>ĐĐG gk / ck</b> tự lấy từ <b>{gkExamId} / {ckExamId}</b>.</>}
+: <>🔗 <b>Nhập nhanh:</b> Tải <b>File mẫu Excel</b> hoặc up file 1 môn / bảng tổng hợp ĐTB đều được. Điểm <b>ĐĐG gk / ck</b> tự lấy từ <b>{gkExamId} / {ckExamId}</b>.</>}
 </span>
 <span className="font-semibold text-sky-700">ĐTB mhk tự tính TT22 hoặc sửa trực tiếp</span>
 </div>
@@ -5027,7 +5027,7 @@ return (
 <div className="print-card space-y-2.5">
 <div className="flex flex-wrap items-center justify-between border-b border-slate-200 pb-2 text-sm font-extrabold text-slate-900">
 <span>LỚP: {activeClass || "—"}</span>
-<span>BẢNG TỔNG KẾT ĐTB CẢ NĂM (8 MÔN) &amp; XẾP LOẠI TT22</span>
+<span>BẢNG TỔNG KẾT ĐTB CẢ NĂM &amp; XẾP LOẠI TT22</span>
 <span>NĂM HỌC {schoolYear}</span>
 </div>
 <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
@@ -5122,7 +5122,7 @@ return (
 <div className="print-card space-y-2.5">
 <div className="flex flex-wrap items-center justify-between border-b border-slate-200 pb-2 text-sm font-extrabold text-slate-900">
 <span>LỚP: {activeClass || "—"}</span>
-<span>BẢNG TỔNG HỢP ĐTB 8 MÔN &amp; XẾP LOẠI TT22</span>
+<span>BẢNG TỔNG HỢP ĐTB &amp; XẾP LOẠI TT22</span>
 <span>{hk === "HK1" ? "HỌC KỲ I" : "HỌC KỲ II"} ({schoolYear})</span>
 </div>
 <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
@@ -5189,7 +5189,7 @@ className="w-14 px-1 py-1 text-center font-semibold rounded border border-slate-
 </td>
 {allowSendMsg && (
 <td className="p-1 text-center whitespace-nowrap border border-slate-200 no-print">
-<button onClick={() => copyScoreMsg(msg8, st.ho_ten, notify)} title="Sao chép bảng điểm 8 môn để dán vào Zalo/SMS" className="px-2 py-1 rounded bg-sky-600 text-white font-bold hover:bg-sky-700">📋</button>
+<button onClick={() => copyScoreMsg(msg8, st.ho_ten, notify)} title="Sao chép bảng điểm tổng kết để dán vào Zalo/SMS" className="px-2 py-1 rounded bg-sky-600 text-white font-bold hover:bg-sky-700">📋</button>
 </td>
 )}
 </tr>
