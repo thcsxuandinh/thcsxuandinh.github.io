@@ -287,6 +287,7 @@ const [err, setErr] = useState("");
 const [busy, setBusy] = useState(false);
 const [installPrompt, setInstallPrompt] = useState(null);
 const [showInstallHelp, setShowInstallHelp] = useState(false);
+const [showPrivacyPolicy, setShowPrivacyPolicy] = useState(false);
 const isStandalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
 useEffect(() => {
 const handler = (e) => {
@@ -361,9 +362,14 @@ className="absolute right-2.5 top-1/2 -translate-y-1/2 px-1.5 py-1 text-base tex
 <p className="text-[11px] text-slate-400 text-center pt-1">
 Phụ huynh/Học sinh quên mật khẩu vui lòng liên hệ GVCN hoặc nhà trường để được cấp lại.
 </p>
-<p className="text-[10px] text-slate-400 text-center leading-relaxed bg-slate-50 border border-slate-100 rounded-xl px-2.5 py-2">
-🔒 <b>Luật Bảo vệ dữ liệu cá nhân (91/2025/QH15):</b> Hệ thống tra cứu nội bộ của {publicInfo.school_name}. Dữ liệu chỉ phục vụ phụ huynh &amp; học sinh tra cứu cá nhân — vui lòng không chia sẻ tài khoản cho người khác.
-</p>
+<div className="text-[10px] text-slate-500 text-center leading-relaxed bg-slate-50 border border-slate-100 rounded-xl px-2.5 py-2 space-y-1">
+<div>
+🔒 <b>Luật Bảo vệ dữ liệu cá nhân (91/2025/QH15):</b> Hệ thống tra cứu nội bộ của {publicInfo.school_name}. Vui lòng không chia sẻ tài khoản cho người khác.
+</div>
+<button type="button" onClick={() => setShowPrivacyPolicy(true)} className="text-sky-700 hover:underline font-bold">
+📄 Xem Chính sách bảo vệ dữ liệu cá nhân
+</button>
+</div>
 {!isStandalone && (
 <div className="pt-2 border-t border-slate-100 text-center">
 <button
@@ -378,6 +384,31 @@ className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-
 )}
 </form>
 </div>
+{showPrivacyPolicy && (
+<Modal title="🔒 Chính sách Bảo vệ Dữ liệu Cá nhân (Luật 91/2025/QH15)" onClose={() => setShowPrivacyPolicy(false)}>
+<div className="space-y-3 text-xs text-slate-700 leading-relaxed max-h-[65vh] overflow-y-auto pr-1">
+<div className="p-3 rounded-xl bg-sky-50 border border-sky-200">
+<div className="font-extrabold text-sky-950 mb-1">1. Dữ liệu thu thập tối thiểu</div>
+<div>Hệ thống chỉ lưu trữ thông tin tối thiểu phục vụ tra cứu kết quả học tập: <b>Số báo danh (SBD), Họ tên, Lớp, Giới tính và Điểm kiểm tra/tổng kết</b>. Không thu thập số CCCD, SĐT phụ huynh, địa chỉ nhà hay dữ liệu sinh trắc học.</div>
+</div>
+<div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+<div className="font-extrabold text-emerald-950 mb-1">2. Mục đích &amp; Thời hạn lưu trữ</div>
+<div>Dữ liệu chỉ phục vụ Phụ huynh, Học sinh và GVCN tra cứu nội bộ trong năm học <b>{publicInfo.school_year}</b> của <b>{publicInfo.school_name}</b>. Toàn bộ dữ liệu học sinh và điểm số được xóa/hủy khi kết thúc năm học.</div>
+</div>
+<div className="p-3 rounded-xl bg-indigo-50 border border-indigo-200">
+<div className="font-extrabold text-indigo-950 mb-1">3. Biện pháp bảo vệ kỹ thuật</div>
+<div>Bảng điểm tách biệt ẩn danh theo SBD; mật khẩu cá nhân được <b>mã hóa một chiều SHA-256</b>; bắt buộc đổi mật khẩu lần đầu; tự khóa tạm 15 phút khi nhập sai 5 lần; tự động đăng xuất khi không thao tác; phân quyền khóa cứng theo cá nhân và lớp chủ nhiệm.</div>
+</div>
+<div className="p-3 rounded-xl bg-amber-50 border border-amber-200">
+<div className="font-extrabold text-amber-950 mb-1">4. Quyền của Phụ huynh &amp; Học sinh</div>
+<div>Phụ huynh và Học sinh có quyền xem điểm cá nhân, gửi yêu cầu đính chính sai sót, hoặc rút lại sự đồng ý và yêu cầu xóa tài khoản bất cứ lúc nào thông qua <b>GVCN</b> hoặc <b>Ban Giám hiệu {publicInfo.school_name}</b>.</div>
+</div>
+</div>
+<div className="flex justify-end">
+<button onClick={() => setShowPrivacyPolicy(false)} className="px-4 py-2 text-xs font-bold rounded-lg bg-slate-900 text-white">Đã hiểu</button>
+</div>
+</Modal>
+)}
 {showInstallHelp && (
 <Modal title="📲 Cài App vào màn hình điện thoại" onClose={() => setShowInstallHelp(false)}>
 <div className="space-y-3 text-xs text-slate-700 leading-relaxed">
@@ -3932,17 +3963,19 @@ function ForcedPasswordChangeScreen({ token, schoolName, schoolYear, logoUrl, ho
 const [oldP, setOldP] = useState("");
 const [newP, setNewP] = useState("");
 const [confirmP, setConfirmP] = useState("");
+const [consentChecked, setConsentChecked] = useState(false);
 const [showPass, setShowPass] = useState(false);
 const [err, setErr] = useState("");
 const [busy, setBusy] = useState(false);
 const submit = async (e) => {
 e.preventDefault();
 setErr("");
+if (!consentChecked) return setErr("Vui lòng tích chọn xác nhận đồng ý sử dụng cổng tra cứu nội bộ theo Luật 91/2025/QH15.");
 if (newP.trim().length < 6) return setErr("Mật khẩu mới phải có tối thiểu 6 ký tự.");
 if (newP.trim() !== confirmP.trim()) return setErr("Mật khẩu nhập lại không khớp.");
 if (newP.trim() === oldP.trim() || newP.trim().toLowerCase() === DEFAULT_USER_PASS) return setErr(`Mật khẩu mới không được trùng mật khẩu mặc định (${DEFAULT_USER_PASS}).`);
 setBusy(true);
-const res = await api("/api/auth/change-password", { method: "POST", body: JSON.stringify({ old_password: oldP.trim(), new_password: newP.trim() }) }, token);
+const res = await api("/api/auth/change-password", { method: "POST", body: JSON.stringify({ old_password: oldP.trim(), new_password: newP.trim(), consent_accepted: true }) }, token);
 setBusy(false);
 if (res.ok) {
 notify("🔒 Đổi mật khẩu thành công! Đang mở trang xem điểm...");
@@ -3994,6 +4027,12 @@ return (
 <label className="block font-bold text-slate-700 mb-1">Nhập lại mật khẩu mới</label>
 <input type={showPass ? "text" : "password"} value={confirmP} onChange={(e) => setConfirmP(e.target.value)} placeholder="Xác nhận mật khẩu mới..." required className="w-full p-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
 </div>
+<label className="flex items-start gap-2.5 p-3 rounded-xl bg-sky-50 border border-sky-200 cursor-pointer select-none">
+<input type="checkbox" checked={consentChecked} onChange={(e) => setConsentChecked(e.target.checked)} className="mt-0.5 w-4 h-4 rounded accent-sky-700 shrink-0" />
+<span className="text-[11px] text-sky-950 leading-relaxed">
+Tôi là Phụ huynh / Học sinh (hoặc GVCN) xác nhận <b>đồng ý sử dụng cổng tra cứu nội bộ của {schoolName}</b> theo quy định của <b>Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15</b> và cam kết bảo mật tài khoản cá nhân.
+</span>
+</label>
 <div className="flex items-center justify-between gap-2 pt-2">
 <button type="button" onClick={() => onLogout()} className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">
 Đăng xuất
