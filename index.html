@@ -34,6 +34,7 @@
   <script type="text/babel">
 const { useState, useEffect } = React;
 const ELECTIVE_SUBJECTS = ["Tiếng Anh", "GDCD", "KHTN", "Công nghệ", "Tin", "LS&ĐL"];
+const DEFAULT_USER_PASS = "188xuandinh";
 const classifyTT22 = (scores, expectedCount = 8) => {
 const valid = (scores || [])
 .map((v) => (v === null || v === undefined || v === "" ? NaN : parseFloat(String(v).replace(",", "."))))
@@ -341,7 +342,7 @@ return (
 <input name="login_account_field" autoComplete="off" value={taiKhoan} onChange={(e) => setTaiKhoan(e.target.value)} required placeholder="VD: 008001, GV8A2 hoặc admin" className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500" />
 </div>
 <div>
-<label className="block text-xs font-semibold text-slate-600 mb-1">Mật khẩu (Lần đầu: 8 số ngày sinh DDMMYYYY)</label>
+<label className="block text-xs font-semibold text-slate-600 mb-1">Mật khẩu (Lần đầu: 188xuandinh)</label>
 <div className="relative">
 <input name="login_pass_field" autoComplete="new-password" type={showPass ? "text" : "password"} value={matKhau} onChange={(e) => setMatKhau(e.target.value)} required placeholder="Nhập mật khẩu..." className="w-full px-3.5 py-2.5 pr-11 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500" />
 <button
@@ -1977,11 +1978,11 @@ ho_ten: hoTen,
 ngay_sinh: ngaySinh,
 lop: lopVal,
 tai_khoan: maGvVal,
-mat_khau: rawPwd || dobToPassword8(ngaySinh)
+mat_khau: rawPwd || DEFAULT_USER_PASS
 };
 }).filter((r) => r.ho_ten);
 const res = await api("/api/admin/import-gvcn-excel", { method: "POST", body: JSON.stringify({ rows }) }, token);
-if (res.ok) { notify(`✅ Đã nhập ${res.data.imported_gvcns} tài khoản GVCN (MK mặc định 8 số ngày sinh)!`); load(); }
+if (res.ok) { notify(`✅ Đã nhập ${res.data.imported_gvcns} tài khoản GVCN (MK mặc định: ${DEFAULT_USER_PASS})!`); load(); }
 else notify(res.data.error || "Lỗi nhập Excel GVCN", "err");
 };
 const downloadStudentTemplate = () => {
@@ -2025,7 +2026,7 @@ sortedClasses.forEach((cls) => {
 const rows = byClass[cls].sort((a, b) => String(a.sbd || "").localeCompare(String(b.sbd || ""), "vi", { numeric: true }));
 const aoa = [
 [`DANH SÁCH TÀI KHOẢN XEM ĐIỂM LỚP ${cls} — ${data.config.school_name}`],
-[`Trang web xem điểm: ${siteUrl} (Đăng nhập bằng SBD + 8 số ngày sinh, bắt buộc đổi mật khẩu lần đầu)`],
+[`Trang web xem điểm: ${siteUrl} (Đăng nhập bằng SBD + MK mặc định ${DEFAULT_USER_PASS}, bắt buộc đổi mật khẩu lần đầu)`],
 ["STT", "SBD (Tên đăng nhập)", "Họ và tên", "Ngày sinh", "Lớp", "Mật khẩu"]
 ];
 rows.forEach((s, idx) => {
@@ -2051,7 +2052,7 @@ if (!list.length) return notify("Danh sách GVCN đang trống!", "err");
 const siteUrl = window.location.origin + window.location.pathname;
 const aoa = [
 [`DANH SÁCH TÀI KHOẢN GVCN — ${data.config.school_name}`],
-[`Trang web đăng nhập: ${siteUrl} (Đăng nhập bằng Mã GV + 8 số ngày sinh)`],
+[`Trang web đăng nhập: ${siteUrl} (Đăng nhập bằng Mã GV + MK mặc định ${DEFAULT_USER_PASS})`],
 ["STT", "Mã GV (Tên đăng nhập)", "Họ tên GVCN", "Ngày sinh", "Lớp chủ nhiệm", "Mật khẩu"]
 ];
 list.sort((a, b) => String(a.lop || "").localeCompare(String(b.lop || ""), "vi", { numeric: true })).forEach((g, idx) => {
@@ -2134,7 +2135,7 @@ gioi_tinh: String(findVal(["giới tính", "gioi tinh"])).trim(),
 lop: String(findVal(["lớp", "lop"])).trim(),
 ghi_chu: String(findVal(["ghi chú", "ghi chu"])).trim(),
 tai_khoan: String(findVal(["tài khoản", "tai khoan", "user"])).trim() || slugifyName(hoTen),
-mat_khau: rawPwd || dobToPassword8(ngaySinh),
+mat_khau: rawPwd || DEFAULT_USER_PASS,
 scores
 };
 }).filter((r) => {
@@ -2802,7 +2803,7 @@ className={`px-4 py-2 rounded-xl text-xs font-bold border transition ${accountSu
 {accountSubTab === "students" && (
 <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
 <div className="p-3.5 rounded-xl bg-sky-50 border border-sky-200 text-xs text-sky-900">
-💡 Học sinh đăng nhập duy nhất bằng <b>Số báo danh (SBD)</b> và <b>Mật khẩu mặc định 8 số theo Ngày sinh</b> (VD: <code>01/04/2013</code> → <code>01042013</code>). Up Excel gồm <b>STT, SBD, Họ tên, Ngày sinh, Giới tính, Lớp học</b>.
+💡 Học sinh đăng nhập duy nhất bằng <b>Số báo danh (SBD)</b> và <b>Mật khẩu mặc định lần đầu: <code>188xuandinh</code></b> (bắt buộc đổi mật khẩu riêng ngay lần đăng nhập đầu tiên). Up Excel gồm <b>STT, SBD, Họ tên, Ngày sinh, Giới tính, Lớp học</b>.
 </div>
 <div className="flex flex-wrap items-center justify-between gap-2">
 <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
@@ -2875,7 +2876,7 @@ className="px-3.5 py-2 text-xs font-bold rounded-xl bg-rose-600 text-white hover
 {accountSubTab === "gvcn" && (
 <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
 <div className="p-3.5 rounded-xl bg-purple-50 border border-purple-200 text-xs text-purple-900">
-👩‍🏫 <b>Tài khoản Giáo viên chủ nhiệm (GVCN):</b> Đăng nhập duy nhất bằng <b>Mã GV</b> (VD: <code>GV8A2</code>) và mật khẩu mặc định <b>8 số theo ngày sinh</b> (VD: <code>12/04/1986</code> → <code>12041986</code>). Up Excel gồm <b>STT, Mã GV, Họ tên GVCN, Ngày sinh, Lớp chủ nhiệm</b>.
+👩‍🏫 <b>Tài khoản Giáo viên chủ nhiệm (GVCN):</b> Đăng nhập duy nhất bằng <b>Mã GV</b> (VD: <code>GV8A2</code>) và <b>Mật khẩu mặc định lần đầu: <code>188xuandinh</code></b>. Up Excel gồm <b>STT, Mã GV, Họ tên GVCN, Ngày sinh, Lớp chủ nhiệm</b>.
 </div>
 <div className="flex flex-wrap items-center justify-between gap-2">
 <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[220px]">
@@ -3939,7 +3940,7 @@ e.preventDefault();
 setErr("");
 if (newP.trim().length < 6) return setErr("Mật khẩu mới phải có tối thiểu 6 ký tự.");
 if (newP.trim() !== confirmP.trim()) return setErr("Mật khẩu nhập lại không khớp.");
-if (newP.trim() === oldP.trim()) return setErr("Mật khẩu mới không được trùng mật khẩu mặc định (ngày sinh).");
+if (newP.trim() === oldP.trim() || newP.trim().toLowerCase() === DEFAULT_USER_PASS) return setErr(`Mật khẩu mới không được trùng mật khẩu mặc định (${DEFAULT_USER_PASS}).`);
 setBusy(true);
 const res = await api("/api/auth/change-password", { method: "POST", body: JSON.stringify({ old_password: oldP.trim(), new_password: newP.trim() }) }, token);
 setBusy(false);
@@ -3968,17 +3969,17 @@ return (
 {subtitle && <div className="text-slate-500 mt-0.5">{subtitle}</div>}
 </div>
 <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 leading-relaxed">
-<b>An toàn dữ liệu cá nhân (NĐ 13/2023):</b> Để bảo mật điểm số, vui lòng đổi mật khẩu mặc định (ngày sinh) sang mật khẩu riêng trước khi xem điểm:
+<b>An toàn dữ liệu cá nhân (NĐ 13/2023):</b> Để bảo mật điểm số, vui lòng đổi mật khẩu mặc định (<code>188xuandinh</code>) sang mật khẩu riêng trước khi xem điểm:
 <ul className="list-disc pl-4 mt-1 space-y-0.5">
 <li>Độ dài <b>tối thiểu 6 ký tự</b></li>
-<li><b>Không được trùng với ngày sinh</b></li>
+<li><b>Không được trùng <code>188xuandinh</code> hoặc ngày sinh</b></li>
 </ul>
 </div>
 {err && <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-semibold">{err}</div>}
 <div>
-<label className="block font-bold text-slate-700 mb-1">Mật khẩu hiện tại (8 số ngày sinh DDMMYYYY)</label>
+<label className="block font-bold text-slate-700 mb-1">Mật khẩu mặc định hiện tại (188xuandinh)</label>
 <div className="relative">
-<input type={showPass ? "text" : "password"} value={oldP} onChange={(e) => setOldP(e.target.value)} placeholder="VD: 21062013" required className="w-full p-2.5 pr-10 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+<input type={showPass ? "text" : "password"} value={oldP} onChange={(e) => setOldP(e.target.value)} placeholder="Nhập 188xuandinh" required className="w-full p-2.5 pr-10 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
 <button type="button" onClick={() => setShowPass(!showPass)} className="absolute right-2.5 top-1/2 -translate-y-1/2 px-1 text-base text-slate-500">{showPass ? "🙈" : "👁️"}</button>
 </div>
 </div>
@@ -4252,7 +4253,7 @@ className="px-2.5 py-1 rounded-lg bg-sky-700 text-white font-bold hover:bg-sky-8
 );
 }
 function ResetPasswordModal({ token, title, endpoint, onClose, onDone }) {
-const [pwd, setPwd] = useState("123456");
+const [pwd, setPwd] = useState(DEFAULT_USER_PASS);
 const submit = async () => {
 const res = await api(endpoint, {
 method: "POST",
@@ -4263,7 +4264,7 @@ if (res.ok) onDone(res.data.new_password);
 return (
 <Modal title={title} onClose={onClose}>
 <p className="text-xs text-slate-600">Đặt lại mật khẩu mới khi quên mật khẩu:</p>
-<input value={pwd} onChange={(e) => setPwd(e.target.value)} placeholder="Mật khẩu mới (mặc định 123456)" className="w-full p-2.5 text-sm font-bold rounded-lg border border-slate-200" />
+<input value={pwd} onChange={(e) => setPwd(e.target.value)} placeholder={`Mật khẩu mới (mặc định ${DEFAULT_USER_PASS})`} className="w-full p-2.5 text-sm font-bold rounded-lg border border-slate-200" />
 <div className="flex justify-end gap-2">
 <button onClick={onClose} className="px-4 py-2 text-xs rounded-lg bg-slate-100">Hủy</button>
 <button onClick={submit} className="px-4 py-2 text-xs font-bold rounded-lg bg-amber-600 text-white hover:bg-amber-700">Xác nhận Reset</button>
@@ -4272,10 +4273,10 @@ return (
 );
 }
 function AddGvcnModal({ token, onClose, onDone }) {
-const [f, setF] = useState({ ma_gv: "GV8A12", ho_ten: "", ngay_sinh: "", lop: "8A12", mat_khau: "" });
+const [f, setF] = useState({ ma_gv: "GV8A12", ho_ten: "", ngay_sinh: "", lop: "8A12", mat_khau: DEFAULT_USER_PASS });
 const submit = async () => {
 const code = String(f.ma_gv || ("GV" + f.lop)).trim().toUpperCase();
-const pwd = f.mat_khau || dobToPassword8(f.ngay_sinh);
+const pwd = f.mat_khau || DEFAULT_USER_PASS;
 const res = await api("/api/admin/gvcn", { method: "POST", body: JSON.stringify({ ...f, ma_gv: code, tai_khoan: code, mat_khau: pwd }) }, token);
 if (res.ok) onDone();
 };
@@ -4285,8 +4286,8 @@ return (
 <input value={f.ho_ten} onChange={(e) => setF({ ...f, ho_ten: e.target.value })} placeholder="Họ tên GVCN*" className="col-span-2 p-2.5 rounded-lg border border-slate-200" />
 <input value={f.lop} onChange={(e) => { const lop = e.target.value.toUpperCase(); setF({ ...f, lop, ma_gv: lop ? `GV${lop}` : f.ma_gv }); }} placeholder="Lớp chủ nhiệm (VD: 8A12)" className="p-2.5 rounded-lg border border-slate-200" />
 <input value={f.ma_gv} onChange={(e) => setF({ ...f, ma_gv: e.target.value.toUpperCase() })} placeholder="Mã GV đăng nhập* (VD: GV8A12)" className="p-2.5 rounded-lg border border-slate-200 font-extrabold text-purple-800" />
-<input value={f.ngay_sinh} onChange={(e) => setF({ ...f, ngay_sinh: e.target.value, mat_khau: dobToPassword8(e.target.value) })} placeholder="Ngày sinh (DD/MM/YYYY)" className="p-2.5 rounded-lg border border-slate-200" />
-<input value={f.mat_khau} onChange={(e) => setF({ ...f, mat_khau: e.target.value })} placeholder="Mật khẩu (8 số ngày sinh)" className="p-2.5 rounded-lg border border-slate-200" />
+<input value={f.ngay_sinh} onChange={(e) => setF({ ...f, ngay_sinh: e.target.value })} placeholder="Ngày sinh (DD/MM/YYYY)" className="p-2.5 rounded-lg border border-slate-200" />
+<input value={f.mat_khau} onChange={(e) => setF({ ...f, mat_khau: e.target.value })} placeholder={`Mật khẩu mặc định (${DEFAULT_USER_PASS})`} className="p-2.5 rounded-lg border border-slate-200" />
 </div>
 <div className="flex justify-end gap-2">
 <button onClick={onClose} className="px-4 py-2 text-xs rounded-lg bg-slate-100">Hủy</button>
@@ -4358,11 +4359,11 @@ className="p-2 rounded-lg border border-dashed border-sky-400 bg-sky-50 text-sky
 );
 }
 function AddStudentModal({ token, onClose, onDone }) {
-const [f, setF] = useState({ sbd: "", ho_ten: "", ngay_sinh: "", gioi_tinh: "Nữ", lop: "8A12", mat_khau: "" });
+const [f, setF] = useState({ sbd: "", ho_ten: "", ngay_sinh: "", gioi_tinh: "Nữ", lop: "8A12", mat_khau: DEFAULT_USER_PASS });
 const submit = async () => {
 const sbd = String(f.sbd || "").trim();
 if (!sbd) return;
-const pwd = f.mat_khau || dobToPassword8(f.ngay_sinh);
+const pwd = f.mat_khau || DEFAULT_USER_PASS;
 const res = await api("/api/admin/students", { method: "POST", body: JSON.stringify({ ...f, sbd, tai_khoan: sbd, mat_khau: pwd, ma_hs: sbd.toUpperCase() }) }, token);
 if (res.ok) onDone();
 };
@@ -4372,11 +4373,11 @@ return (
 <input value={f.ho_ten} onChange={(e) => setF({ ...f, ho_ten: e.target.value })} placeholder="Họ tên học sinh*" className="col-span-2 p-2.5 rounded-lg border border-slate-200" />
 <input value={f.sbd} onChange={(e) => setF({ ...f, sbd: e.target.value })} placeholder="SBD (Tài khoản đăng nhập)*" className="p-2.5 rounded-lg border border-slate-200 font-extrabold text-indigo-800" />
 <input value={f.lop} onChange={(e) => setF({ ...f, lop: e.target.value.toUpperCase() })} placeholder="Lớp (VD: 8A12, 9A1)" className="p-2.5 rounded-lg border border-slate-200" />
-<input value={f.ngay_sinh} onChange={(e) => setF({ ...f, ngay_sinh: e.target.value, mat_khau: dobToPassword8(e.target.value) })} placeholder="Ngày sinh (DD/MM/YYYY)" className="p-2.5 rounded-lg border border-slate-200" />
+<input value={f.ngay_sinh} onChange={(e) => setF({ ...f, ngay_sinh: e.target.value })} placeholder="Ngày sinh (DD/MM/YYYY)" className="p-2.5 rounded-lg border border-slate-200" />
 <select value={f.gioi_tinh} onChange={(e) => setF({ ...f, gioi_tinh: e.target.value })} className="p-2.5 rounded-lg border border-slate-200 bg-white">
 <option value="Nữ">Nữ</option><option value="Nam">Nam</option>
 </select>
-<input value={f.mat_khau} onChange={(e) => setF({ ...f, mat_khau: e.target.value })} placeholder="Mật khẩu (8 số ngày sinh)" className="col-span-2 p-2.5 rounded-lg border border-slate-200" />
+<input value={f.mat_khau} onChange={(e) => setF({ ...f, mat_khau: e.target.value })} placeholder={`Mật khẩu mặc định (${DEFAULT_USER_PASS})`} className="col-span-2 p-2.5 rounded-lg border border-slate-200" />
 </div>
 <div className="flex justify-end gap-2">
 <button onClick={onClose} className="px-4 py-2 text-xs rounded-lg bg-slate-100">Hủy</button>
