@@ -34,7 +34,6 @@
   <script type="text/babel">
 const { useState, useEffect } = React;
 const ELECTIVE_SUBJECTS = ["Tiếng Anh", "GDCD", "KHTN", "Công nghệ", "Tin", "LS&ĐL"];
-const DEFAULT_USER_PASS = "188xuandinh";
 const classifyTT22 = (scores, expectedCount = 8) => {
 const valid = (scores || [])
 .map((v) => (v === null || v === undefined || v === "" ? NaN : parseFloat(String(v).replace(",", "."))))
@@ -736,6 +735,14 @@ return (
 </div>
 );
 })()}
+{!rows.some((r) => String(r.diem || "").trim() !== "") ? (
+<div className="p-8 rounded-2xl bg-slate-50 border border-dashed border-slate-200 text-center space-y-2">
+<div className="text-3xl">📋</div>
+<div className="text-sm font-bold text-slate-800">Chưa có dữ liệu điểm cho kỳ kiểm tra này</div>
+<p className="text-xs text-slate-500">Điểm số của bạn ở kỳ <b>{activeExam.ten_ky_thi}</b> chưa được cập nhật. Vui lòng chọn kỳ khác hoặc quay lại sau.</p>
+</div>
+) : (
+<>
 {(() => {
 const showAvg = data.display_settings?.show_exam_avg !== false;
 const showRankClass = data.display_settings?.show_exam_rank_class !== false;
@@ -744,32 +751,32 @@ const cardCount = 1 + (showAvg ? 1 : 0) + (showRankClass ? 1 : 0) + (showRankGra
 const gridCls = cardCount === 1 ? "grid-cols-1" : cardCount === 2 ? "grid-cols-2" : cardCount === 3 ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-2 sm:grid-cols-4";
 return (
 <div className={`grid ${gridCls} gap-3`}>
-<div className="p-4 rounded-2xl bg-sky-50 border border-sky-100 text-center">
+<div className="p-3.5 sm:p-4 rounded-2xl bg-sky-50 border border-sky-100 text-center">
 <div className="text-2xl font-extrabold text-sky-800">{ranking ? ranking.total : "—"}</div>
-<div className="text-xs text-sky-700 font-medium mt-0.5">Tổng điểm ({subjects.length} môn)</div>
+<div className="text-xs text-sky-700 font-medium mt-0.5 whitespace-nowrap">Tổng ({subjects.length} môn)</div>
 </div>
 {showAvg && (
-<div className="p-4 rounded-2xl bg-indigo-50 border border-indigo-100 text-center">
+<div className="p-3.5 sm:p-4 rounded-2xl bg-indigo-50 border border-indigo-100 text-center">
 <div className="text-2xl font-extrabold text-indigo-800">{ranking ? ranking.avg : "—"}</div>
-<div className="text-xs text-indigo-700 font-medium mt-0.5">Điểm TB</div>
+<div className="text-xs text-indigo-700 font-medium mt-0.5 whitespace-nowrap">Điểm TB</div>
 </div>
 )}
 {showRankClass && (
-<div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-center">
+<div className="p-3.5 sm:p-4 rounded-2xl bg-amber-50 border border-amber-200 text-center">
 <div className="text-2xl font-extrabold text-amber-800">
 {ranking ? `#${ranking.rank_class}` : "—"}
 {ranking && <span className="text-xs font-semibold text-amber-600">/{ranking.total_in_class}</span>}
 </div>
-<div className="text-xs text-amber-800 font-semibold mt-0.5">🏆 Xếp hạng lớp {data.user.lop}</div>
+<div className="text-xs text-amber-800 font-semibold mt-0.5 whitespace-nowrap">🏆 Hạng lớp {data.user.lop}</div>
 </div>
 )}
 {showRankGrade && (
-<div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-center">
+<div className="p-3.5 sm:p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-center">
 <div className="text-2xl font-extrabold text-emerald-800">
 {ranking ? `#${ranking.rank_grade}` : "—"}
 {ranking && <span className="text-xs font-semibold text-emerald-600">/{ranking.total_in_grade}</span>}
 </div>
-<div className="text-xs text-emerald-800 font-semibold mt-0.5">🏅 Xếp hạng {khoiLabel}</div>
+<div className="text-xs text-emerald-800 font-semibold mt-0.5 whitespace-nowrap">🏅 Hạng {khoiLabel}</div>
 </div>
 )}
 </div>
@@ -806,6 +813,8 @@ return (
 </tbody>
 </table>
 </div>
+</>
+)}
 {data.display_settings?.show_student_progress_chart && (
 <StudentProgressChart exams={data.exams} scores={data.scores} rankings={data.rankings || {}} />
 )}
@@ -1520,6 +1529,9 @@ const [gvTab, setGvTab] = useState("exams");
 const [gvSearch, setGvSearch] = useState("");
 const [gvExamSort, setGvExamSort] = useState("STT"); // "STT" | "RANK_ASC" | "RANK_DESC"
 const [onlyWeak, setOnlyWeak] = useState(false);
+const [weakThreshold, setWeakThreshold] = useState("5.0");
+const [editScoreTarget, setEditScoreTarget] = useState(null);
+const [importingExamExcel, setImportingExamExcel] = useState(false);
 const [previewStudent, setPreviewStudent] = useState(null);
 const [showPwd, setShowPwd] = useState(false);
 const [showQr, setShowQr] = useState(false);
@@ -1572,7 +1584,8 @@ notify={notify}
 />
 );
 }
-const openExams = data.exams.filter((e) => e.trang_thai_mo === "MO");
+const allowEditExam = !!data.display_settings?.allow_gvcn_edit_exam;
+const openExams = allowEditExam ? data.exams : data.exams.filter((e) => e.trang_thai_mo === "MO");
 const activeExam = openExams.find((e) => e.ma_ky_thi === examId) || openExams[openExams.length - 1] || null;
 const subjects = getExamSubjects(activeExam);
 const examRankings = activeExam ? (data.rankings?.[activeExam.ma_ky_thi] || {}) : {};
@@ -1585,9 +1598,11 @@ return found ? found.diem : "";
 const rankedList = Object.values(examRankings);
 const classAvg = rankedList.length ? (rankedList.reduce((a, r) => a + (r.avg || 0), 0) / rankedList.length).toFixed(2) : "—";
 const excellentCount = rankedList.filter((r) => (r.avg || 0) >= 8.0).length;
-const hasWeakSubject = (st) => subjects.some((m) => {
+const weakLimit = parseFloat(String(weakThreshold).replace(",", "."));
+const effectiveWeakLimit = isNaN(weakLimit) ? 5.0 : weakLimit;
+const hasWeakSubject = (st) => !isNaN(weakLimit) && subjects.some((m) => {
 const v = parseFloat(String(getScore(st.ma_hs, m)).replace(",", "."));
-return !isNaN(v) && v < 5.0;
+return !isNaN(v) && v < weakLimit;
 });
 const weakCount = activeExam ? data.students.filter(hasWeakSubject).length : 0;
 const exportClassExcel = () => {
@@ -1608,6 +1623,84 @@ const wb = XLSX.utils.book_new();
 XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), `Lop_${data.gvcn.lop}`);
 XLSX.writeFile(wb, `BangDiem_Lop_${data.gvcn.lop}_${activeExam.ma_ky_thi}.xlsx`);
 notify(`Đã xuất Excel bảng điểm lớp ${data.gvcn.lop}!`);
+};
+const downloadGvcnScoreTemplate = () => {
+if (!activeExam) return;
+const headerRow = ["STT", "SBD", "Họ tên", "Ngày sinh", "Giới tính", "Lớp học", ...subjects];
+const aoa = [headerRow];
+data.students.forEach((st, idx) => {
+aoa.push([
+idx + 1,
+st.sbd || st.ma_hs,
+st.ho_ten,
+st.ngay_sinh || "",
+st.gioi_tinh || "",
+st.lop,
+...subjects.map((m) => {
+const v = String(getScore(st.ma_hs, m) || "").trim();
+const up = v.toUpperCase();
+if (up === "V" || up === "M") return up;
+return v !== "" && !isNaN(parseFloat(v)) ? parseFloat(v) : "";
+})
+]);
+});
+const wb = XLSX.utils.book_new();
+XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), `Mau_${data.gvcn.lop}_${activeExam.ma_ky_thi}`);
+XLSX.writeFile(wb, `Mau_NhapDiem_${data.gvcn.lop}_${activeExam.ma_ky_thi}.xlsx`);
+notify(`⬇️ Đã tải file mẫu nhập điểm ${activeExam.ten_ky_thi} (Lớp ${data.gvcn.lop})!`);
+};
+const importGvcnScoreExcel = async (file) => {
+if (!file || !activeExam) return;
+setImportingExamExcel(true);
+try {
+const buf = await file.arrayBuffer();
+const wb = XLSX.read(buf, { type: "array" });
+const ws = wb.Sheets[wb.SheetNames[0]];
+const rawRows = XLSX.utils.sheet_to_json(ws, { defval: "" });
+if (!rawRows.length) {
+notify("File Excel trống!", "err");
+return;
+}
+const parsedRows = rawRows.map((row) => {
+const findVal = (keys) => {
+for (const k of Object.keys(row)) {
+const lk = k.trim().toLowerCase();
+if (keys.some((t) => lk.includes(t))) return row[k];
+}
+return "";
+};
+const scores = {};
+Object.entries(row).forEach(([k, v]) => {
+const norm = normalizeSubjectHeader(k);
+if (norm && subjects.includes(norm) && String(v).trim() !== "") {
+scores[norm] = String(v).trim();
+}
+});
+return {
+sbd: String(findVal(["sbd", "mã hs", "ma hs", "mã học sinh", "ma hoc sinh"])).trim(),
+scores
+};
+}).filter((r) => r.sbd && Object.keys(r.scores).length > 0);
+if (!parsedRows.length) {
+notify("Không tìm thấy cột SBD và điểm các môn hợp lệ trong file Excel!", "err");
+return;
+}
+const res = await api("/api/gvcn/import-excel", {
+method: "POST",
+body: JSON.stringify({ ma_ky_thi: activeExam.ma_ky_thi, rows: parsedRows })
+}, token);
+if (res.ok) {
+const skippedMsg = res.data.skipped_other_class ? ` (bỏ qua ${res.data.skipped_other_class} dòng ngoài lớp ${data.gvcn.lop})` : "";
+notify(`✅ Đã nhập ${res.data.imported_scores} đầu điểm (${res.data.imported_students} HS lớp ${data.gvcn.lop})${skippedMsg}!`);
+load();
+} else {
+notify(res.data?.error || "Lỗi nhập điểm từ Excel", "err");
+}
+} catch (e) {
+notify("Không đọc được file Excel. Vui lòng kiểm tra định dạng .xlsx/.xls!", "err");
+} finally {
+setImportingExamExcel(false);
+}
 };
 return (
 <div className="min-h-screen pb-10">
@@ -1653,7 +1746,7 @@ className={`px-2 sm:px-3 py-1.5 text-[11px] sm:text-xs rounded-lg inline-flex it
 onClick={() => setGvTab("exams")}
 className={`px-3.5 py-2 rounded-xl text-xs font-bold transition ${(gvTab === "exams" || (gvTab === "ranking" && data.display_settings?.allow_gvcn_class_ranking === false)) ? "bg-purple-900 text-white shadow-sm" : "bg-slate-50 text-slate-700 hover:bg-slate-100"}`}
 >
-📊 Điểm Thi Lớp {data.gvcn.lop}
+📊 Điểm Thi
 </button>
 {data.display_settings?.allow_gvcn_class_ranking !== false && (
 <button
@@ -1667,11 +1760,22 @@ className={`px-3.5 py-2 rounded-xl text-xs font-bold transition ${gvTab === "ran
 onClick={() => setGvTab("tx")}
 className={`px-3.5 py-2 rounded-xl text-xs font-bold transition ${gvTab === "tx" ? "bg-indigo-700 text-white shadow-sm" : "bg-slate-50 text-slate-700 hover:bg-slate-100"}`}
 >
-📚 Điểm Tổng Kết ({data.gvcn.lop})
+📚 Điểm Tổng Kết
 </button>
 </div>
 {gvTab === "exams" && activeExam && (
 <div className="flex flex-wrap items-center gap-1.5">
+{allowEditExam && (
+<>
+<button onClick={downloadGvcnScoreTemplate} className="px-3 py-2 text-xs rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 font-bold">
+⬇️ File mẫu {activeExam.ma_ky_thi}
+</button>
+<label className={`cursor-pointer px-3 py-2 text-xs rounded-xl bg-sky-700 hover:bg-sky-800 text-white font-bold ${importingExamExcel ? "opacity-60 pointer-events-none" : ""}`}>
+{importingExamExcel ? "⏳ Đang nhập..." : "⬆️ Nhập Excel điểm"}
+<input type="file" accept=".xlsx,.xls" className="hidden" onChange={(e) => { importGvcnScoreExcel(e.target.files[0]); e.target.value = ""; }} />
+</label>
+</>
+)}
 <button onClick={exportClassExcel} className="px-3 py-2 text-xs rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold">📊 Xuất Excel lớp {data.gvcn.lop}</button>
 <button onClick={() => window.print()} className="px-3 py-2 text-xs rounded-xl bg-slate-900 hover:bg-slate-700 text-white font-bold">🖨️ In bảng điểm A4</button>
 </div>
@@ -1717,6 +1821,9 @@ active ? "bg-purple-900 text-white border-purple-900 shadow" : "bg-white text-sl
 >
 <span>📋</span>
 <span>{ex.ten_ky_thi}</span>
+{allowEditExam && ex.trang_thai_mo !== "MO" && (
+<span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${active ? "bg-amber-400 text-amber-950" : "bg-amber-100 text-amber-800"}`}>Đóng</span>
+)}
 </button>
 );
 })}
@@ -1746,13 +1853,38 @@ className="px-2.5 py-2 text-xs font-bold rounded-xl border border-slate-200 bg-w
 <option value="RANK_ASC">🏆 Hạng lớp: Cao → Thấp</option>
 <option value="RANK_DESC">⬇️ Hạng lớp: Thấp → Cao</option>
 </select>
+<div className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-bold rounded-xl border transition ${onlyWeak ? "bg-rose-600 text-white border-rose-600 shadow-sm" : "bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100"}`}>
 <button
 type="button"
 onClick={() => setOnlyWeak((v) => !v)}
-className={`px-3 py-2 text-xs font-bold rounded-xl border transition ${onlyWeak ? "bg-rose-600 text-white border-rose-600 shadow-sm" : "bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100"}`}
+className="inline-flex items-center gap-1 cursor-pointer"
+title="Bấm để bật/tắt lọc học sinh có môn dưới ngưỡng điểm"
 >
-⚠️ HS có môn &lt; 5.0 ({weakCount})
+<span>⚠️ HS có môn &lt;</span>
 </button>
+<input
+type="text"
+inputMode="decimal"
+value={weakThreshold}
+onChange={(e) => {
+const val = e.target.value.replace(/[^0-9.,]/g, "");
+setWeakThreshold(val);
+if (val !== "" && !onlyWeak) setOnlyWeak(true);
+}}
+onClick={(e) => e.stopPropagation()}
+placeholder="5.0"
+aria-label="Ngưỡng điểm lọc môn"
+className={`w-12 px-1.5 py-0.5 text-xs font-extrabold text-center rounded-lg border focus:outline-none focus:ring-2 focus:ring-rose-400 ${onlyWeak ? "bg-white text-rose-700 border-white" : "bg-white text-slate-800 border-rose-200"}`}
+/>
+<button
+type="button"
+onClick={() => setOnlyWeak((v) => !v)}
+className={`px-1.5 py-0.5 rounded-full text-[11px] font-extrabold ${onlyWeak ? "bg-white/20 text-white" : "bg-white text-rose-700 border border-rose-200"}`}
+title="Bấm để bật/tắt lọc"
+>
+{weakCount}
+</button>
+</div>
 <input
 value={gvSearch}
 onChange={(e) => setGvSearch(e.target.value)}
@@ -1780,8 +1912,10 @@ className="w-full sm:w-48 px-3 py-2 text-xs rounded-xl border border-slate-200 b
 {data.display_settings?.show_exam_rank_grade !== false && (
 <th className="p-2.5 text-center bg-emerald-900">Hạng {khoiLabel}</th>
 )}
-{data.display_settings?.allow_gvcn_send_msg && (
-<th className="p-2.5 text-center bg-sky-800 no-print">Sao chép tin</th>
+{(allowEditExam || data.display_settings?.allow_gvcn_send_msg) && (
+<th className="p-2.5 text-center bg-sky-800 no-print">
+{allowEditExam && data.display_settings?.allow_gvcn_send_msg ? "Sửa / Sao chép" : allowEditExam ? "Sửa điểm" : "Sao chép tin"}
+</th>
 )}
 </tr>
 </thead>
@@ -1812,7 +1946,7 @@ return (
 const raw = getScore(st.ma_hs, m);
 const up = String(raw || "").trim().toUpperCase();
 const num = parseFloat(String(raw).replace(",", "."));
-const isLow = !isNaN(num) && num < 5.0;
+const isLow = !isNaN(num) && num < effectiveWeakLimit;
 return (
 <td key={m} className={`p-2.5 text-center font-semibold ${isLow ? "text-rose-700 bg-rose-50 font-extrabold" : ""}`}>
 {up === "V" ? <span className="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 font-extrabold text-[11px]" title="Vắng thi">V</span>
@@ -1826,8 +1960,18 @@ return (
 {data.display_settings?.show_exam_rank_grade !== false && (
 <td className="p-2.5 text-center font-extrabold text-emerald-800 bg-emerald-50/50">{rk ? `${rk.rank_grade}/${rk.total_in_grade}` : "—"}</td>
 )}
+{(allowEditExam || data.display_settings?.allow_gvcn_send_msg) && (
+<td className="p-2 text-center whitespace-nowrap space-x-1 no-print">
+{allowEditExam && (
+<button
+onClick={() => setEditScoreTarget({ student: st, exam: activeExam, subjects, current: subjects.map((m) => ({ mon_hoc: m, diem: getScore(st.ma_hs, m) })) })}
+title="Nhập / sửa điểm kỳ thi cho học sinh này"
+className="px-2 py-1 rounded-lg bg-slate-900 text-white font-semibold hover:bg-slate-700"
+>
+✏️
+</button>
+)}
 {data.display_settings?.allow_gvcn_send_msg && (
-<td className="p-2 text-center whitespace-nowrap no-print">
 <button
 onClick={() => copyScoreMsg(msg, st.ho_ten, notify)}
 title={`Sao chép tin nhắn điểm ${activeExam.ten_ky_thi} của ${st.ho_ten} để dán vào Zalo/SMS`}
@@ -1835,6 +1979,7 @@ className="px-2.5 py-1 rounded-lg bg-sky-600 text-white font-bold hover:bg-sky-7
 >
 📋 Sao chép
 </button>
+)}
 </td>
 )}
 </tr>
@@ -1856,6 +2001,16 @@ className="px-2.5 py-1 rounded-lg bg-sky-600 text-white font-bold hover:bg-sky-7
 token={token}
 onClose={() => { setShowPwd(false); load(); }}
 notify={notify}
+/>
+)}
+{editScoreTarget && (
+<Edit4ScoresModal
+token={token}
+target={editScoreTarget}
+endpoint="/api/gvcn/scores/batch"
+notify={notify}
+onClose={() => setEditScoreTarget(null)}
+onDone={() => { setEditScoreTarget(null); notify("✅ Đã lưu điểm & cập nhật xếp hạng!"); load(); }}
 />
 )}
 {previewStudent && activeExam && (() => {
@@ -1935,6 +2090,8 @@ const [filterExam, setFilterExam] = useState("CK1");
 const [filterGrade, setFilterGrade] = useState("ALL");
 const [filterClass, setFilterClass] = useState("ALL");
 const [scoreSearch, setScoreSearch] = useState("");
+const [adminOnlyWeak, setAdminOnlyWeak] = useState(false);
+const [adminWeakThreshold, setAdminWeakThreshold] = useState("5.0");
 const [examSearch, setExamSearch] = useState("");
 const [examGroup, setExamGroup] = useState("HK1"); // "HK1" | "HK2" | "KS9" | "OPEN" | "ALL"
 const [gvcnSearch, setGvcnSearch] = useState("");
@@ -2026,11 +2183,11 @@ ho_ten: hoTen,
 ngay_sinh: ngaySinh,
 lop: lopVal,
 tai_khoan: maGvVal,
-mat_khau: rawPwd || DEFAULT_USER_PASS
+mat_khau: rawPwd
 };
 }).filter((r) => r.ho_ten);
 const res = await api("/api/admin/import-gvcn-excel", { method: "POST", body: JSON.stringify({ rows }) }, token);
-if (res.ok) { notify(`✅ Đã nhập ${res.data.imported_gvcns} tài khoản GVCN (MK mặc định: ${DEFAULT_USER_PASS})!`); load(); }
+if (res.ok) { notify(`✅ Đã nhập ${res.data.imported_gvcns} tài khoản GVCN!`); load(); }
 else notify(res.data.error || "Lỗi nhập Excel GVCN", "err");
 };
 const downloadStudentTemplate = () => {
@@ -2074,7 +2231,7 @@ sortedClasses.forEach((cls) => {
 const rows = byClass[cls].sort((a, b) => String(a.sbd || "").localeCompare(String(b.sbd || ""), "vi", { numeric: true }));
 const aoa = [
 [`DANH SÁCH TÀI KHOẢN XEM ĐIỂM LỚP ${cls} — ${data.config.school_name}`],
-[`Trang web xem điểm: ${siteUrl} (Đăng nhập bằng SBD + MK mặc định ${DEFAULT_USER_PASS}, bắt buộc đổi mật khẩu lần đầu)`],
+[`Trang web xem điểm: ${siteUrl} (Đăng nhập bằng SBD + mật khẩu được cấp bên dưới, bắt buộc đổi mật khẩu lần đầu)`],
 ["STT", "SBD (Tên đăng nhập)", "Họ và tên", "Ngày sinh", "Lớp", "Mật khẩu"]
 ];
 rows.forEach((s, idx) => {
@@ -2100,7 +2257,7 @@ if (!list.length) return notify("Danh sách GVCN đang trống!", "err");
 const siteUrl = window.location.origin + window.location.pathname;
 const aoa = [
 [`DANH SÁCH TÀI KHOẢN GVCN — ${data.config.school_name}`],
-[`Trang web đăng nhập: ${siteUrl} (Đăng nhập bằng Mã GV + MK mặc định ${DEFAULT_USER_PASS})`],
+[`Trang web đăng nhập: ${siteUrl} (Đăng nhập bằng Mã GV + mật khẩu được cấp bên dưới)`],
 ["STT", "Mã GV (Tên đăng nhập)", "Họ tên GVCN", "Ngày sinh", "Lớp chủ nhiệm", "Mật khẩu"]
 ];
 list.sort((a, b) => String(a.lop || "").localeCompare(String(b.lop || ""), "vi", { numeric: true })).forEach((g, idx) => {
@@ -2123,7 +2280,17 @@ const activeSubjects = getExamSubjects(activeExamObj);
 const examRankings = data.rankings?.[activeExamObj?.ma_ky_thi] || {};
 const classes = [...new Set(data.students.map((s) => s.lop).filter(Boolean))];
 const grades = [...new Set(data.students.map((s) => (String(s.lop || "").match(/^(\d+)/) || [])[1]).filter(Boolean))].sort();
-const filteredStudents = data.students.filter((st) => {
+const getScoreVal = (ma_hs, ma_kt, mon) => {
+const found = data.scores.find((s) => s.ma_hs === ma_hs && s.ma_ky_thi === ma_kt && s.mon_hoc === mon);
+return found ? found.diem : "";
+};
+const adminWeakLimit = parseFloat(String(adminWeakThreshold).replace(",", "."));
+const effectiveAdminWeakLimit = isNaN(adminWeakLimit) ? 5.0 : adminWeakLimit;
+const adminHasWeakSubject = (st) => !isNaN(adminWeakLimit) && activeExamObj && activeSubjects.some((m) => {
+const v = parseFloat(String(getScoreVal(st.ma_hs, activeExamObj.ma_ky_thi, m)).replace(",", "."));
+return !isNaN(v) && v < adminWeakLimit;
+});
+const baseFilteredStudents = data.students.filter((st) => {
 const g = (String(st.lop || "").match(/^(\d+)/) || [])[1] || "";
 const scope = (activeExamObj?.khoi_ap_dung || "6,7,8,9").split(",").map((x) => x.trim());
 if (g && !scope.includes(g)) return false;
@@ -2132,14 +2299,12 @@ if (filterClass !== "ALL" && st.lop !== filterClass) return false;
 if (scoreSearch.trim() && !(st.sbd + " " + st.ma_hs + " " + st.ho_ten + " " + st.lop).toLowerCase().includes(scoreSearch.trim().toLowerCase())) return false;
 return true;
 });
+const adminWeakCount = activeExamObj ? baseFilteredStudents.filter(adminHasWeakSubject).length : 0;
+const filteredStudents = adminOnlyWeak ? baseFilteredStudents.filter(adminHasWeakSubject) : baseFilteredStudents;
 const searchedStudents = data.students.filter((st) =>
 (studentClassFilter === "ALL" || st.lop === studentClassFilter) &&
 (st.sbd + " " + st.ma_hs + " " + st.ho_ten + " " + st.lop).toLowerCase().includes(studentSearch.toLowerCase())
 );
-const getScoreVal = (ma_hs, ma_kt, mon) => {
-const found = data.scores.find((s) => s.ma_hs === ma_hs && s.ma_ky_thi === ma_kt && s.mon_hoc === mon);
-return found ? found.diem : "";
-};
 const parseExcelFile = async (file, onlyStudents = false, targetGrade = "ALL") => {
 if (!file) return;
 const buf = await file.arrayBuffer();
@@ -2183,7 +2348,7 @@ gioi_tinh: String(findVal(["giới tính", "gioi tinh"])).trim(),
 lop: String(findVal(["lớp", "lop"])).trim(),
 ghi_chu: String(findVal(["ghi chú", "ghi chu"])).trim(),
 tai_khoan: String(findVal(["tài khoản", "tai khoan", "user"])).trim() || slugifyName(hoTen),
-mat_khau: rawPwd || DEFAULT_USER_PASS,
+mat_khau: rawPwd,
 scores
 };
 }).filter((r) => {
@@ -2342,7 +2507,7 @@ return (
 <span className="text-xs font-extrabold text-slate-600 whitespace-nowrap pl-1">📂 Nhiệm vụ:</span>
 <select
 value={tab}
-onChange={(e) => setTab(e.target.value)}
+onChange={(e) => { setShowSettingsMenu(false); setTab(e.target.value); }}
 className="flex-1 px-3 py-2 text-xs font-bold rounded-xl border border-sky-300 bg-sky-50 text-sky-950 focus:outline-none focus:ring-2 focus:ring-sky-500"
 >
 {menuItems.map(([id, lbl]) => <option key={id} value={id}>{lbl}</option>)}
@@ -2352,7 +2517,7 @@ className="flex-1 px-3 py-2 text-xs font-bold rounded-xl border border-sky-300 b
 {menuItems.map(([id, lbl]) => (
 <button
 key={id}
-onClick={() => setTab(id)}
+onClick={() => { setShowSettingsMenu(false); setTab(id); }}
 className={`flex-1 px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition ${tab === id ? "bg-slate-900 text-white shadow-sm" : "bg-slate-50 text-slate-700 hover:bg-slate-100"}`}
 >
 {lbl}
@@ -2539,18 +2704,20 @@ className="px-2 py-1 rounded-lg border border-dashed border-sky-400 bg-sky-50/70
 </div>
 </div>
 <div className="flex items-center justify-between gap-1.5 pt-0.5">
+{!open ? (
 <input
 defaultValue={ex.thong_bao_khi_dong}
-title="Thông báo khi kỳ thi đóng"
+placeholder="Thông báo khi kỳ thi đóng..."
+title="Thông báo hiển thị khi kỳ thi đang đóng"
 onBlur={(e) => { if (e.target.value !== ex.thong_bao_khi_dong) updateExam(ex, { thong_bao_khi_dong: e.target.value }, "Đã lưu thông báo!"); }}
 className="flex-1 min-w-[80px] px-2 py-1.5 text-[11px] rounded-lg border border-slate-200 bg-slate-50 focus:bg-white"
 />
-{open && (
+) : (
 <button
 onClick={() => { setFilterExam(ex.ma_ky_thi); setFilterGrade("ALL"); setFilterClass("ALL"); setScoreSubTab("exam"); setTab("scores"); }}
-className="shrink-0 px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-sky-700 text-white hover:bg-sky-800 shadow-sm"
+className="flex-1 px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-sky-700 text-white hover:bg-sky-800 shadow-sm text-center"
 >
-✏️ Nhập
+✏️ Nhập / Xem điểm kỳ này
 </button>
 )}
 <button
@@ -2576,7 +2743,7 @@ Không có kỳ thi nào trong nhóm này.
 </div>
 )}
 {tab === "settings" && (
-<div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+<div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
 <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
 <div>
@@ -2635,29 +2802,49 @@ className="px-2 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 bor
 })}
 </div>
 </div>
-<div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
+<div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
 <div className="border-b border-slate-100 pb-3">
 <h2 className="font-bold text-slate-900 text-sm">🎛️ Tùy Chọn Hiển Thị &amp; Phân Quyền</h2>
-<p className="text-[11px] text-slate-500 mt-0.5">Bật/tắt hiển thị trên Phiếu báo điểm, quyền gửi Zalo/SMS và khóa Báo sai sót theo đối tượng.</p>
+<p className="text-[11px] text-slate-500 mt-0.5">Bật/tắt hiển thị trên Phiếu báo điểm, phân quyền GVCN và kiểm soát Báo sai sót theo từng nhóm.</p>
 </div>
-<div className="space-y-2.5">
+<div className="space-y-4">
 {[
+{
+group: "🎓 Hiển thị & Bảo mật Học sinh",
+items: [
 { key: "show_exam_avg", label: "Hiển thị Điểm Trung Bình (ĐTB)", desc: "Hiện ô Điểm TB trên phiếu báo điểm của Học sinh", def: true },
-{ key: "show_exam_rank_class", label: "Hiển thị Xếp hạng Lớp (Học sinh)", desc: "Hiện ô Xếp hạng Lớp trên phiếu báo điểm của Học sinh (tắt nếu không muốn so sánh xếp hạng)", def: true },
+{ key: "show_exam_rank_class", label: "Hiển thị Xếp hạng Lớp (Học sinh)", desc: "Hiện ô Xếp hạng Lớp trên phiếu báo điểm (tắt nếu không muốn so sánh xếp hạng)", def: true },
 { key: "show_exam_rank_grade", label: "Hiển thị Xếp hạng Khối", desc: "Hiện ô Xếp hạng Khối trên phiếu Học sinh và cột Hạng Khối của GVCN", def: true },
-{ key: "show_student_dob_gender", label: "Hiển thị Ngày sinh & Giới tính (Học sinh)", desc: "Mặc định TẮT để bảo vệ dữ liệu cá nhân; bật nếu muốn hiện Ngày sinh & Giới tính trên trang Học sinh", def: false },
-{ key: "show_student_progress_chart", label: "Hiển thị Biểu đồ so sánh qua các kỳ (Học sinh)", desc: "Mặc định TẮT cho gọn màn hình; bật khi đã có từ 2 kỳ kiểm tra trở lên để HS xem biểu đồ tiến bộ", def: false },
-{ key: "require_pwd_change", label: "Bắt buộc đổi mật khẩu lần đầu (Luật 91/2025/QH15)", desc: "Bật để yêu cầu HS & GVCN đang dùng mật khẩu mặc định phải đổi mật khẩu riêng (≥6 ký tự, khác mật khẩu mặc định & ngày sinh, mã hóa SHA-256) trước khi xem điểm", def: true },
-{ key: "allow_gvcn_class_ranking", label: "Cho phép GVCN xem Xếp hạng lớp", desc: "Bật/tắt tab '🏆 Xếp Hạng Qua Các Kỳ' (Xếp hạng lớp theo Khối & Tiến bộ HS) trên màn hình GVCN", def: true },
-{ key: "allow_gvcn_edit_tx", label: "Cho phép GVCN nhập/sửa Điểm Tổng Kết", desc: "Bật để GVCN nhập tay & Up Excel ĐTB tổng kết lớp mình; tắt khi đã chốt sổ (GVCN chỉ xem)", def: true },
-{ key: "allow_gvcn_send_msg", label: "Cho phép GVCN sao chép tin nhắn điểm", desc: "Hiện nút 📋 Sao chép tin nhắn điểm (tự dán vào Zalo/SMS, không dùng SĐT phụ huynh) trên màn hình GVCN", def: false },
-{ key: "allow_feedback", label: "Báo sai sót — Mở cho Học sinh gửi", desc: "Bật/tắt nút 'Báo sai sót điểm' (Nhập sai / Phúc khảo) trên màn hình Học sinh", def: false },
-{ key: "allow_gvcn_fix_feedback", label: "Báo sai sót — Khóa/Mở quyền GVCN sửa 'Nhập sai'", desc: "Bật để GVCN sửa trực tiếp điểm lỗi Nhập sai của lớp mình (Phúc khảo vẫn chỉ Admin sửa)", def: true },
-{ key: "allow_admin_fix_feedback", label: "Báo sai sót — Khóa/Mở quyền Admin sửa điểm", desc: "Bật để Admin sửa trực tiếp cả Nhập sai & Phúc khảo; tắt khi đã chốt sổ điểm", def: true }
-].map((opt) => {
+{ key: "show_student_dob_gender", label: "Hiển thị Ngày sinh & Giới tính (Học sinh)", desc: "Mặc định TẮT để bảo vệ dữ liệu cá nhân", def: false },
+{ key: "show_student_progress_chart", label: "Hiển thị Biểu đồ tiến bộ qua các kỳ (Học sinh)", desc: "Mặc định TẮT cho gọn màn hình; bật khi đã có từ 2 kỳ kiểm tra trở lên", def: false },
+{ key: "require_pwd_change", label: "Bắt buộc đổi mật khẩu lần đầu (Luật 91/2025/QH15)", desc: "Yêu cầu HS & GVCN đổi mật khẩu mặc định trước khi xem điểm", def: true }
+]
+},
+{
+group: "👩‍🏫 Phân quyền Giáo viên chủ nhiệm (GVCN)",
+items: [
+{ key: "allow_gvcn_class_ranking", label: "Cho phép GVCN xem Xếp hạng lớp", desc: "Bật/tắt tab '🏆 Xếp Hạng Qua Các Kỳ' trên màn hình GVCN", def: true },
+{ key: "allow_gvcn_edit_exam", label: "Cho phép GVCN nhập/sửa điểm các kỳ kiểm tra", desc: "Bật để GVCN tải mẫu, Up Excel và sửa tay điểm kiểm tra lớp mình (kể cả kỳ đang đóng); tắt khi đã chốt điểm", def: false },
+{ key: "allow_gvcn_edit_tx", label: "Cho phép GVCN nhập/sửa Điểm Tổng Kết", desc: "Bật để GVCN nhập tay & Up Excel ĐTB tổng kết lớp mình; tắt khi đã chốt sổ", def: true },
+{ key: "allow_gvcn_send_msg", label: "Cho phép GVCN sao chép tin nhắn điểm", desc: "Hiện nút 📋 Sao chép tin nhắn điểm (không dùng SĐT phụ huynh) trên màn hình GVCN", def: false }
+]
+},
+{
+group: "📩 Báo sai sót & Phúc khảo",
+items: [
+{ key: "allow_feedback", label: "Mở cho Học sinh gửi Báo sai sót / Phúc khảo", desc: "Bật/tắt nút 'Báo sai sót điểm' trên màn hình Học sinh", def: false },
+{ key: "allow_gvcn_fix_feedback", label: "Cho phép GVCN sửa trực tiếp lỗi 'Nhập sai'", desc: "GVCN chỉ sửa lỗi Nhập sai của lớp mình (Phúc khảo vẫn chỉ Admin sửa)", def: true },
+{ key: "allow_admin_fix_feedback", label: "Cho phép Admin sửa điểm từ phản hồi", desc: "Bật để Admin sửa trực tiếp cả Nhập sai & Phúc khảo; tắt khi đã chốt sổ điểm", def: true }
+]
+}
+].map((sec) => (
+<div key={sec.group} className="space-y-2">
+<div className="text-[11px] font-extrabold uppercase tracking-wide text-slate-500 px-1">{sec.group}</div>
+<div className="space-y-1.5">
+{sec.items.map((opt) => {
 const isOn = opt.def ? (data.display_settings?.[opt.key] !== false) : !!data.display_settings?.[opt.key];
 return (
-<div key={opt.key} className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+<div key={opt.key} className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
 <div>
 <div className="text-xs font-bold text-slate-900">{opt.label}</div>
 <div className="text-[11px] text-slate-500">{opt.desc}</div>
@@ -2681,6 +2868,9 @@ className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full tra
 </div>
 );
 })}
+</div>
+</div>
+))}
 </div>
 </div>
 </div>
@@ -2724,6 +2914,38 @@ onChange={(e) => setScoreSearch(e.target.value)}
 placeholder="🔍 Tìm nhanh tên, SBD..."
 className="px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white w-44"
 />
+<div className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-bold rounded-xl border transition ${adminOnlyWeak ? "bg-rose-600 text-white border-rose-600 shadow-sm" : "bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100"}`}>
+<button
+type="button"
+onClick={() => setAdminOnlyWeak((v) => !v)}
+className="inline-flex items-center gap-1 cursor-pointer"
+title="Bấm để bật/tắt lọc học sinh có môn dưới ngưỡng điểm"
+>
+<span>⚠️ HS có môn &lt;</span>
+</button>
+<input
+type="text"
+inputMode="decimal"
+value={adminWeakThreshold}
+onChange={(e) => {
+const val = e.target.value.replace(/[^0-9.,]/g, "");
+setAdminWeakThreshold(val);
+if (val !== "" && !adminOnlyWeak) setAdminOnlyWeak(true);
+}}
+onClick={(e) => e.stopPropagation()}
+placeholder="5.0"
+aria-label="Ngưỡng điểm lọc môn Admin"
+className={`w-12 px-1.5 py-0.5 text-xs font-extrabold text-center rounded-lg border focus:outline-none focus:ring-2 focus:ring-rose-400 ${adminOnlyWeak ? "bg-white text-rose-700 border-white" : "bg-white text-slate-800 border-rose-200"}`}
+/>
+<button
+type="button"
+onClick={() => setAdminOnlyWeak((v) => !v)}
+className={`px-1.5 py-0.5 rounded-full text-[11px] font-extrabold ${adminOnlyWeak ? "bg-white/20 text-white" : "bg-white text-rose-700 border border-rose-200"}`}
+title="Bấm để bật/tắt lọc"
+>
+{adminWeakCount}
+</button>
+</div>
 </div>
 <div className="flex flex-wrap gap-2">
 <button onClick={downloadScoreTemplate} className="px-3 py-2 text-xs font-bold rounded-xl bg-slate-100 text-slate-800 border border-slate-200 hover:bg-slate-200">
@@ -2769,8 +2991,10 @@ return (
 <td className="p-2.5 font-medium">{st.lop}</td>
 {vals.map((v, i) => {
 const up = String(v || "").trim().toUpperCase();
+const num = parseFloat(String(v).replace(",", "."));
+const isLow = !isNaN(num) && num < effectiveAdminWeakLimit;
 return (
-<td key={i} className="p-2.5 text-center font-semibold">
+<td key={i} className={`p-2.5 text-center font-semibold ${isLow ? "text-rose-700 bg-rose-50 font-extrabold" : ""}`}>
 {up === "V" ? <span className="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 font-extrabold text-[11px]" title="Vắng thi">V</span>
 : up === "M" ? <span className="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 font-extrabold text-[11px]" title="Miễn thi">M</span>
 : (v || "—")}
@@ -2853,7 +3077,7 @@ className={`px-4 py-2 rounded-xl text-xs font-bold border transition ${accountSu
 {accountSubTab === "students" && (
 <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
 <div className="p-3.5 rounded-xl bg-sky-50 border border-sky-200 text-xs text-sky-900">
-💡 Học sinh đăng nhập duy nhất bằng <b>Số báo danh (SBD)</b> và <b>Mật khẩu mặc định lần đầu: <code>188xuandinh</code></b> (bắt buộc đổi mật khẩu riêng ngay lần đăng nhập đầu tiên). Up Excel gồm <b>STT, SBD, Họ tên, Ngày sinh, Giới tính, Lớp học</b>.
+💡 Học sinh đăng nhập duy nhất bằng <b>Số báo danh (SBD)</b> và <b>Mật khẩu mặc định lần đầu{data.default_user_pass ? <>: <code>{data.default_user_pass}</code></> : " (do hệ thống cấu hình)"}</b> (bắt buộc đổi mật khẩu riêng ngay lần đăng nhập đầu tiên). Up Excel gồm <b>STT, SBD, Họ tên, Ngày sinh, Giới tính, Lớp học</b>.
 </div>
 <div className="flex flex-wrap items-center justify-between gap-2">
 <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
@@ -2875,12 +3099,6 @@ className={`px-4 py-2 rounded-xl text-xs font-bold border transition ${accountSu
 <input type="file" accept=".xlsx,.xls" className="hidden" onChange={(e) => { parseExcelFile(e.target.files[0], true); e.target.value = ""; }} />
 </label>
 <button onClick={() => setShowAddStudent(true)} className="px-3.5 py-2 text-xs font-bold rounded-xl bg-slate-900 text-white">+ Thêm 1 HS</button>
-<button
-onClick={() => yearEndAction("/api/admin/year-end/delete-all-students", "⚠️ Xác nhận XÓA TOÀN BỘ tài khoản học sinh (giữ lại tài khoản Quản trị)? Thao tác này không thể hoàn tác!", "🗑️ Đã xóa toàn bộ tài khoản học sinh!")}
-className="px-3.5 py-2 text-xs font-bold rounded-xl bg-rose-600 text-white hover:bg-rose-700"
->
-🗑️ Xóa toàn bộ TK HS
-</button>
 </div>
 </div>
 <div className="overflow-x-auto">
@@ -2926,7 +3144,7 @@ className="px-3.5 py-2 text-xs font-bold rounded-xl bg-rose-600 text-white hover
 {accountSubTab === "gvcn" && (
 <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
 <div className="p-3.5 rounded-xl bg-purple-50 border border-purple-200 text-xs text-purple-900">
-👩‍🏫 <b>Tài khoản Giáo viên chủ nhiệm (GVCN):</b> Đăng nhập duy nhất bằng <b>Mã GV</b> (VD: <code>GV8A2</code>) và <b>Mật khẩu mặc định lần đầu: <code>188xuandinh</code></b>. Up Excel gồm <b>STT, Mã GV, Họ tên GVCN, Ngày sinh, Lớp chủ nhiệm</b>.
+👩‍🏫 <b>Tài khoản Giáo viên chủ nhiệm (GVCN):</b> Đăng nhập duy nhất bằng <b>Mã GV</b> (VD: <code>GV8A2</code>) và <b>Mật khẩu mặc định lần đầu{data.default_user_pass ? <>: <code>{data.default_user_pass}</code></> : " (do hệ thống cấu hình)"}</b>. Up Excel gồm <b>STT, Mã GV, Họ tên GVCN, Ngày sinh, Lớp chủ nhiệm</b>.
 </div>
 <div className="flex flex-wrap items-center justify-between gap-2">
 <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[220px]">
@@ -3247,38 +3465,6 @@ Khối {g}
 <button onClick={() => window.print()} className="px-3.5 py-2 text-xs font-bold rounded-xl bg-slate-900 text-white hover:bg-slate-700">🖨️ In / PDF</button>
 </div>
 </div>
-<div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-<div className="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-center">
-<div className="text-[11px] font-bold text-amber-800">🏆 Xuất sắc</div>
-<div className="text-xl font-extrabold text-amber-950 mt-0.5">{tot.XUAT_SAC}</div>
-<div className="text-[11px] font-bold text-amber-700">{pct(tot.XUAT_SAC, tDenom)}</div>
-</div>
-<div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-center">
-<div className="text-[11px] font-bold text-emerald-800">🌟 Tốt (Giỏi)</div>
-<div className="text-xl font-extrabold text-emerald-900 mt-0.5">{tot.TOT}</div>
-<div className="text-[11px] font-bold text-emerald-700">{pct(tot.TOT, tDenom)}</div>
-</div>
-<div className="p-3 rounded-2xl bg-sky-50 border border-sky-200 text-center">
-<div className="text-[11px] font-bold text-sky-800">📘 Khá</div>
-<div className="text-xl font-extrabold text-sky-900 mt-0.5">{tot.KHA}</div>
-<div className="text-[11px] font-bold text-sky-700">{pct(tot.KHA, tDenom)}</div>
-</div>
-<div className="p-3 rounded-2xl bg-indigo-50 border border-indigo-200 text-center">
-<div className="text-[11px] font-bold text-indigo-800">✅ Đạt</div>
-<div className="text-xl font-extrabold text-indigo-900 mt-0.5">{tot.DAT}</div>
-<div className="text-[11px] font-bold text-indigo-700">{pct(tot.DAT, tDenom)}</div>
-</div>
-<div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-center">
-<div className="text-[11px] font-bold text-rose-800">⚠️ Chưa đạt</div>
-<div className="text-xl font-extrabold text-rose-900 mt-0.5">{tot.CHUA_DAT}</div>
-<div className="text-[11px] font-bold text-rose-700">{pct(tot.CHUA_DAT, tDenom)}</div>
-</div>
-<div className="p-3 rounded-2xl bg-purple-50 border border-purple-200 text-center">
-<div className="text-[11px] font-bold text-purple-800">⭐ Tổng XS + Giỏi</div>
-<div className="text-xl font-extrabold text-purple-900 mt-0.5">{tot.xsTot}</div>
-<div className="text-[11px] font-bold text-purple-700">{pct(tot.xsTot, tDenom)}</div>
-</div>
-</div>
 <div className="print-card bg-white rounded-2xl border border-slate-200 p-3 sm:p-5 space-y-3 shadow-sm">
 <div className="text-center">
 <h2 className="font-extrabold text-xs sm:text-base uppercase text-slate-900">
@@ -3290,16 +3476,16 @@ THỐNG KÊ XẾP LOẠI HỌC TẬP (TT22) TỪNG LỚP — {semLabel} — {sco
 <table className="w-full text-xs text-center border-collapse border border-slate-300 whitespace-nowrap">
 <thead>
 <tr className="bg-slate-900 text-white text-[11px]">
-<th className="border border-slate-700 p-2">STT</th>
-<th className="border border-slate-700 p-2">Lớp</th>
-<th className="border border-slate-700 p-2">Sĩ số</th>
-<th className="border border-slate-700 p-2">Đủ 8 môn</th>
-<th className="border border-slate-700 p-2 bg-amber-900">🏆 Xuất sắc</th>
-<th className="border border-slate-700 p-2 bg-emerald-900">🌟 Tốt (Giỏi)</th>
-<th className="border border-slate-700 p-2 bg-sky-900">📘 Khá</th>
-<th className="border border-slate-700 p-2 bg-indigo-900">✅ Đạt</th>
-<th className="border border-slate-700 p-2 bg-rose-900">⚠️ Chưa đạt</th>
-<th className="border border-slate-700 p-2 bg-purple-900">⭐ Tổng XS+Giỏi</th>
+<th className="border border-slate-700 px-1.5 py-2">STT</th>
+<th className="border border-slate-700 px-1.5 py-2">Lớp</th>
+<th className="border border-slate-700 px-1.5 py-2">SS</th>
+<th className="border border-slate-700 px-1.5 py-2">Đủ 8M</th>
+<th className="border border-slate-700 px-1.5 py-2 text-amber-300">Xuất sắc</th>
+<th className="border border-slate-700 px-1.5 py-2 text-emerald-300">Tốt (Giỏi)</th>
+<th className="border border-slate-700 px-1.5 py-2 text-sky-300">Khá</th>
+<th className="border border-slate-700 px-1.5 py-2 text-indigo-300">Đạt</th>
+<th className="border border-slate-700 px-1.5 py-2 text-rose-300">Chưa đạt</th>
+<th className="border border-slate-700 px-1.5 py-2 bg-slate-800 text-purple-300">XS+Giỏi</th>
 </tr>
 </thead>
 <tbody>
@@ -4020,7 +4206,7 @@ setErr("");
 if (!consentChecked) return setErr("Vui lòng tích chọn xác nhận đồng ý sử dụng cổng tra cứu nội bộ theo Luật 91/2025/QH15.");
 if (newP.trim().length < 6) return setErr("Mật khẩu mới phải có tối thiểu 6 ký tự.");
 if (newP.trim() !== confirmP.trim()) return setErr("Mật khẩu nhập lại không khớp.");
-if (newP.trim() === oldP.trim() || newP.trim().toLowerCase() === DEFAULT_USER_PASS) return setErr(`Mật khẩu mới không được trùng mật khẩu mặc định (${DEFAULT_USER_PASS}).`);
+if (newP.trim() === oldP.trim()) return setErr("Mật khẩu mới không được trùng mật khẩu hiện tại.");
 setBusy(true);
 const res = await api("/api/auth/change-password", { method: "POST", body: JSON.stringify({ old_password: oldP.trim(), new_password: newP.trim(), consent_accepted: true }) }, token);
 setBusy(false);
@@ -4347,18 +4533,18 @@ className="px-2.5 py-1 rounded-lg bg-sky-700 text-white font-bold hover:bg-sky-8
 );
 }
 function ResetPasswordModal({ token, title, endpoint, onClose, onDone }) {
-const [pwd, setPwd] = useState(DEFAULT_USER_PASS);
+const [pwd, setPwd] = useState("");
 const submit = async () => {
 const res = await api(endpoint, {
 method: "POST",
-body: JSON.stringify({ new_password: pwd })
+body: JSON.stringify({ new_password: pwd.trim() })
 }, token);
 if (res.ok) onDone(res.data.new_password);
 };
 return (
 <Modal title={title} onClose={onClose}>
 <p className="text-xs text-slate-600">Đặt lại mật khẩu mới khi quên mật khẩu:</p>
-<input value={pwd} onChange={(e) => setPwd(e.target.value)} placeholder={`Mật khẩu mới (mặc định ${DEFAULT_USER_PASS})`} className="w-full p-2.5 text-sm font-bold rounded-lg border border-slate-200" />
+<input value={pwd} onChange={(e) => setPwd(e.target.value)} placeholder="Để trống để đặt về mật khẩu mặc định" className="w-full p-2.5 text-sm font-bold rounded-lg border border-slate-200" />
 <div className="flex justify-end gap-2">
 <button onClick={onClose} className="px-4 py-2 text-xs rounded-lg bg-slate-100">Hủy</button>
 <button onClick={submit} className="px-4 py-2 text-xs font-bold rounded-lg bg-amber-600 text-white hover:bg-amber-700">Xác nhận Reset</button>
@@ -4367,10 +4553,10 @@ return (
 );
 }
 function AddGvcnModal({ token, onClose, onDone }) {
-const [f, setF] = useState({ ma_gv: "GV8A12", ho_ten: "", ngay_sinh: "", lop: "8A12", mat_khau: DEFAULT_USER_PASS });
+const [f, setF] = useState({ ma_gv: "GV8A12", ho_ten: "", ngay_sinh: "", lop: "8A12", mat_khau: "" });
 const submit = async () => {
 const code = String(f.ma_gv || ("GV" + f.lop)).trim().toUpperCase();
-const pwd = f.mat_khau || DEFAULT_USER_PASS;
+const pwd = String(f.mat_khau || "").trim();
 const res = await api("/api/admin/gvcn", { method: "POST", body: JSON.stringify({ ...f, ma_gv: code, tai_khoan: code, mat_khau: pwd }) }, token);
 if (res.ok) onDone();
 };
@@ -4381,7 +4567,7 @@ return (
 <input value={f.lop} onChange={(e) => { const lop = e.target.value.toUpperCase(); setF({ ...f, lop, ma_gv: lop ? `GV${lop}` : f.ma_gv }); }} placeholder="Lớp chủ nhiệm (VD: 8A12)" className="p-2.5 rounded-lg border border-slate-200" />
 <input value={f.ma_gv} onChange={(e) => setF({ ...f, ma_gv: e.target.value.toUpperCase() })} placeholder="Mã GV đăng nhập* (VD: GV8A12)" className="p-2.5 rounded-lg border border-slate-200 font-extrabold text-purple-800" />
 <input value={f.ngay_sinh} onChange={(e) => setF({ ...f, ngay_sinh: e.target.value })} placeholder="Ngày sinh (DD/MM/YYYY)" className="p-2.5 rounded-lg border border-slate-200" />
-<input value={f.mat_khau} onChange={(e) => setF({ ...f, mat_khau: e.target.value })} placeholder={`Mật khẩu mặc định (${DEFAULT_USER_PASS})`} className="p-2.5 rounded-lg border border-slate-200" />
+<input value={f.mat_khau} onChange={(e) => setF({ ...f, mat_khau: e.target.value })} placeholder="Mật khẩu (để trống = mặc định)" className="p-2.5 rounded-lg border border-slate-200" />
 </div>
 <div className="flex justify-end gap-2">
 <button onClick={onClose} className="px-4 py-2 text-xs rounded-lg bg-slate-100">Hủy</button>
@@ -4453,11 +4639,11 @@ className="p-2 rounded-lg border border-dashed border-sky-400 bg-sky-50 text-sky
 );
 }
 function AddStudentModal({ token, onClose, onDone }) {
-const [f, setF] = useState({ sbd: "", ho_ten: "", ngay_sinh: "", gioi_tinh: "Nữ", lop: "8A12", mat_khau: DEFAULT_USER_PASS });
+const [f, setF] = useState({ sbd: "", ho_ten: "", ngay_sinh: "", gioi_tinh: "Nữ", lop: "8A12", mat_khau: "" });
 const submit = async () => {
 const sbd = String(f.sbd || "").trim();
 if (!sbd) return;
-const pwd = f.mat_khau || DEFAULT_USER_PASS;
+const pwd = String(f.mat_khau || "").trim();
 const res = await api("/api/admin/students", { method: "POST", body: JSON.stringify({ ...f, sbd, tai_khoan: sbd, mat_khau: pwd, ma_hs: sbd.toUpperCase() }) }, token);
 if (res.ok) onDone();
 };
@@ -4471,7 +4657,7 @@ return (
 <select value={f.gioi_tinh} onChange={(e) => setF({ ...f, gioi_tinh: e.target.value })} className="p-2.5 rounded-lg border border-slate-200 bg-white">
 <option value="Nữ">Nữ</option><option value="Nam">Nam</option>
 </select>
-<input value={f.mat_khau} onChange={(e) => setF({ ...f, mat_khau: e.target.value })} placeholder={`Mật khẩu mặc định (${DEFAULT_USER_PASS})`} className="col-span-2 p-2.5 rounded-lg border border-slate-200" />
+<input value={f.mat_khau} onChange={(e) => setF({ ...f, mat_khau: e.target.value })} placeholder="Mật khẩu (để trống = mặc định)" className="col-span-2 p-2.5 rounded-lg border border-slate-200" />
 </div>
 <div className="flex justify-end gap-2">
 <button onClick={onClose} className="px-4 py-2 text-xs rounded-lg bg-slate-100">Hủy</button>
@@ -4480,14 +4666,15 @@ return (
 </Modal>
 );
 }
-function Edit4ScoresModal({ token, target, onClose, onDone }) {
+function Edit4ScoresModal({ token, target, endpoint = "/api/admin/scores/batch", notify, onClose, onDone }) {
 const [scores, setScores] = useState(target.current);
 const submit = async () => {
-const res = await api("/api/admin/scores/batch", {
+const res = await api(endpoint, {
 method: "POST",
 body: JSON.stringify({ ma_hs: target.student.ma_hs, ma_ky_thi: target.exam.ma_ky_thi, scores })
 }, token);
 if (res.ok) onDone();
+else if (notify) notify(res.data?.error || "Lỗi lưu điểm", "err");
 };
 return (
 <Modal title={`✏️ Nhập điểm (${scores.length} môn) — ${target.student.ho_ten} (${target.exam.ten_ky_thi})`} onClose={onClose}>
@@ -5034,14 +5221,6 @@ className={`px-3 py-1.5 text-xs font-extrabold rounded-xl shadow-sm transition w
 </>
 )}
 </div>
-</div>
-<div className="p-2.5 rounded-xl bg-sky-50 border border-sky-200 text-[11px] text-sky-900 flex flex-wrap items-center justify-between gap-2 no-print">
-<span>
-{viewMode === "fullYear"
-? "🏆 Tổng kết Cả Năm tự tính theo Thông tư 22: ĐTB Cả Năm = (ĐTB HK I + 2 × ĐTB HK II) / 3 (hiển thị khi đã có đủ ĐTB HK I và HK II)."
-: <>🔗 <b>Nhập nhanh:</b> Tải <b>File mẫu Excel</b> hoặc up file 1 môn / bảng tổng hợp ĐTB đều được. Điểm <b>ĐĐG gk / ck</b> tự lấy từ <b>{gkExamId} / {ckExamId}</b>.</>}
-</span>
-<span className="font-semibold text-sky-700">ĐTB mhk tự tính TT22 hoặc sửa trực tiếp</span>
 </div>
 {viewMode === "fullYear" ? (() => {
 const fyList = classStudents.filter((st) => !txSearch.trim() || (st.sbd + " " + st.ma_hs + " " + st.ho_ten).toLowerCase().includes(txSearch.trim().toLowerCase()));
