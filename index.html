@@ -2094,6 +2094,7 @@ const [adminOnlyWeak, setAdminOnlyWeak] = useState(false);
 const [adminWeakThreshold, setAdminWeakThreshold] = useState("5.0");
 const [examSearch, setExamSearch] = useState("");
 const [examGroup, setExamGroup] = useState("HK1"); // "HK1" | "HK2" | "KS9" | "OPEN" | "ALL"
+const [settingsGroup, setSettingsGroup] = useState("student"); // "student" | "gvcn" | "feedback"
 const [gvcnSearch, setGvcnSearch] = useState("");
 const [studentClassFilter, setStudentClassFilter] = useState("ALL");
 const [studentSearch, setStudentSearch] = useState("");
@@ -2802,15 +2803,16 @@ className="px-2 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 bor
 })}
 </div>
 </div>
-<div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+<div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3.5">
 <div className="border-b border-slate-100 pb-3">
 <h2 className="font-bold text-slate-900 text-sm">🎛️ Tùy Chọn Hiển Thị &amp; Phân Quyền</h2>
-<p className="text-[11px] text-slate-500 mt-0.5">Bật/tắt hiển thị trên Phiếu báo điểm, phân quyền GVCN và kiểm soát Báo sai sót theo từng nhóm.</p>
+<p className="text-[11px] text-slate-500 mt-0.5">Chọn nhóm đối tượng bên dưới để bật/tắt nhanh từng quyền.</p>
 </div>
-<div className="space-y-4">
-{[
+{(() => {
+const groups = [
 {
-group: "🎓 Hiển thị & Bảo mật Học sinh",
+id: "student",
+label: "🎓 Học sinh",
 items: [
 { key: "show_exam_avg", label: "Hiển thị Điểm Trung Bình (ĐTB)", desc: "Hiện ô Điểm TB trên phiếu báo điểm của Học sinh", def: true },
 { key: "show_exam_rank_class", label: "Hiển thị Xếp hạng Lớp (Học sinh)", desc: "Hiện ô Xếp hạng Lớp trên phiếu báo điểm (tắt nếu không muốn so sánh xếp hạng)", def: true },
@@ -2821,7 +2823,8 @@ items: [
 ]
 },
 {
-group: "👩‍🏫 Phân quyền Giáo viên chủ nhiệm (GVCN)",
+id: "gvcn",
+label: "👩‍🏫 GVCN",
 items: [
 { key: "allow_gvcn_class_ranking", label: "Cho phép GVCN xem Xếp hạng lớp", desc: "Bật/tắt tab '🏆 Xếp Hạng Qua Các Kỳ' trên màn hình GVCN", def: true },
 { key: "allow_gvcn_edit_exam", label: "Cho phép GVCN nhập/sửa điểm các kỳ kiểm tra", desc: "Bật để GVCN tải mẫu, Up Excel và sửa tay điểm kiểm tra lớp mình (kể cả kỳ đang đóng); tắt khi đã chốt điểm", def: false },
@@ -2830,19 +2833,41 @@ items: [
 ]
 },
 {
-group: "📩 Báo sai sót & Phúc khảo",
+id: "feedback",
+label: "📩 Báo sai sót",
 items: [
 { key: "allow_feedback", label: "Mở cho Học sinh gửi Báo sai sót / Phúc khảo", desc: "Bật/tắt nút 'Báo sai sót điểm' trên màn hình Học sinh", def: false },
 { key: "allow_gvcn_fix_feedback", label: "Cho phép GVCN sửa trực tiếp lỗi 'Nhập sai'", desc: "GVCN chỉ sửa lỗi Nhập sai của lớp mình (Phúc khảo vẫn chỉ Admin sửa)", def: true },
 { key: "allow_admin_fix_feedback", label: "Cho phép Admin sửa điểm từ phản hồi", desc: "Bật để Admin sửa trực tiếp cả Nhập sai & Phúc khảo; tắt khi đã chốt sổ điểm", def: true }
 ]
 }
-].map((sec) => (
-<div key={sec.group} className="space-y-2">
-<div className="text-[11px] font-extrabold uppercase tracking-wide text-slate-500 px-1">{sec.group}</div>
-<div className="space-y-1.5">
-{sec.items.map((opt) => {
-const isOn = opt.def ? (data.display_settings?.[opt.key] !== false) : !!data.display_settings?.[opt.key];
+];
+const isOptOn = (opt) => opt.def ? (data.display_settings?.[opt.key] !== false) : !!data.display_settings?.[opt.key];
+const activeGroup = groups.find((g) => g.id === settingsGroup) || groups[0];
+return (
+<div className="space-y-3">
+<div className="grid grid-cols-3 gap-1.5">
+{groups.map((g) => {
+const onCnt = g.items.filter(isOptOn).length;
+const active = g.id === activeGroup.id;
+return (
+<button
+key={g.id}
+type="button"
+onClick={() => setSettingsGroup(g.id)}
+className={`px-2.5 py-2 rounded-xl text-xs font-bold border transition flex items-center justify-center gap-1.5 ${active ? "bg-slate-900 text-white border-slate-900 shadow-sm" : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"}`}
+>
+<span>{g.label}</span>
+<span className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold ${active ? "bg-white/20 text-white" : "bg-white text-slate-600 border border-slate-200"}`}>
+{onCnt}/{g.items.length}
+</span>
+</button>
+);
+})}
+</div>
+<div className="space-y-2">
+{activeGroup.items.map((opt) => {
+const isOn = isOptOn(opt);
 return (
 <div key={opt.key} className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
 <div>
@@ -2870,8 +2895,8 @@ className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full tra
 })}
 </div>
 </div>
-))}
-</div>
+);
+})()}
 </div>
 </div>
 )}
